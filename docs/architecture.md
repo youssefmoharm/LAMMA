@@ -2,11 +2,19 @@
 
 ## Shape
 
-The browser talks only to Next.js, and Next.js talks to Supabase as the signed-in shopper. No Supabase client runs in the browser, so the session cookie is `httpOnly`. No service-role key exists in the app: every query runs under row-level security.
+The browser talks only to Next.js, and Next.js talks to Postgres as the signed-in shopper. Nothing in the browser can reach the database, and the session cookie is `httpOnly`. The database is plain Postgres. It is hosted on Neon, and nothing in it depends on Neon.
+
+The app logs in as `lamma_app`, which can reach only the `accounts` schema. For everything else, `src/lib/database.ts` opens a transaction, switches to `lamma_shopper` or `lamma_visitor`, and sets who is asking. Row-level security reads that. The owner's login, which could bypass it, is used only for migrations and never given to the app.
 
 `src/proxy.ts` refreshes the session and resolves the language on each page request. Its redirects are a convenience. Pages check the session again through `requireViewer`, and the database has the final say.
 
 ## Decisions
+
+**Sign-in is part of the app.** Better Auth runs inside Next.js and keeps accounts in the `accounts` schema. Shoppers' roles cannot read that schema. Only Google's return address is public. The rest of its web interface is closed, and the forms call it from the server, so its own limits do not apply and `src/lib/auth/limits.ts` counts tries instead.
+
+**An unconfirmed address belongs to nobody.** Signing up again, or arriving with Google, replaces an account that was never confirmed. Someone cannot reserve another person's address with a password of their own.
+
+**Account photos and brand logos live in the database.** They are redrawn as WebP at 320 pixels before they are stored, which removes location and other hidden data. They are small enough not to need a separate file store.
 
 **Access is explicit.** Default privileges are revoked. Each table grants only the columns and operations a client needs, and every table has row-level security. Tables that no client should reach have no grants at all.
 
@@ -51,7 +59,11 @@ The browser talks only to Next.js, and Next.js talks to Supabase as the signed-i
 - Photos are fetched from the store when a cache does not have them. They are not stored, so a photo disappears when the store removes it. The photo route has no limit for each person; add one at the host before a public launch.
 - Pages that build their content in the browser often give no details. The shopper types them in.
 - Lists stop at 240 items and ask the shopper to search or filter.
-- Google sign-in is written but untested, because it needs real credentials. Its button stays hidden until enabled.
+- Google sign-in is tested against a stand-in for Google, not the real one, because that needs credentials. Its button stays hidden until they are set.
 - The content security policy blocks framing, plugins and base-tag changes. It does not yet restrict scripts, which needs per-request nonces and would stop public pages from being prerendered.
 - There is no self-service account deletion. It is required before the App Store release in Phase 4.
-- **Fix before a public launch.** Supabase Auth limits attempts per IP address, but it sees LAMMA's server rather than each visitor, so everyone would share one limit. Supabase accepts the visitor's address in an `Sb-Forwarded-For` header, which must be switched on in the project and sent with a secret key from server code. See [IP address forwarding](https://supabase.com/docs/guides/auth/rate-limits/ip-forwarding).
+- Signing a device out from elsewhere, for example by changing the password, can take up to five minutes to reach it. Sessions are checked against the database that often.
+- Neon's free plan gives 100 compute hours a month, about 13 hours of activity a day at the smallest size. Past that, the database stops until the next month and nothing is deleted. It also allows 1 GB of data and 5 GB of traffic a month. It sleeps after five idle minutes, so the first visit after a quiet spell is slower.
+- Neon's free plan can go back only six hours. Take a separate copy with `pg_dump` before anything risky.
+- Vercel's free plan is for non-commercial use. Earning money from LAMMA needs a paid plan or another host.
+- Try limits trust the visitor address in `X-Forwarded-For`. Vercel sets it itself. Another host must do the same, or a visitor could choose their own.

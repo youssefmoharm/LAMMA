@@ -8,7 +8,7 @@ import { SubmitButton } from "@/components/submit-button";
 import { TextField } from "@/components/text-field";
 import { Link } from "@/i18n/navigation";
 import { idle, type FormState } from "@/lib/action-state";
-import { requestPasswordReset, resendConfirmation, resetPassword, signIn, signInWithGoogle, signUp } from "./actions";
+import { changePassword, requestPasswordReset, resendConfirmation, resetPassword, signIn, signInWithGoogle, signUp } from "./actions";
 
 function useFieldError(state: FormState) {
   const t = useTranslations("errors");
@@ -75,7 +75,13 @@ const Heading = ({ title, intro }: { title: string; intro?: string }) => (
 const Aside = ({ children }: { children: ReactNode }) => <p className="mt-8 text-text-muted">{children}</p>;
 const inlineLink = "font-semibold text-brand underline underline-offset-4";
 
-export function SignInForm({ next, google, notice }: { next?: string; google: boolean; notice?: "oauth" | "expired" }) {
+const notices = {
+  oauth: { tone: "danger", text: "oauthFailed" },
+  expired: { tone: "neutral", text: "signedOutNotice" },
+  confirmed: { tone: "success", text: "confirmed" },
+} as const;
+
+export function SignInForm({ next, google, notice }: { next?: string; google: boolean; notice?: keyof typeof notices }) {
   const t = useTranslations("auth");
   const [state, action] = useActionState(signIn, idle);
   const error = useFieldError(state);
@@ -83,11 +89,7 @@ export function SignInForm({ next, google, notice }: { next?: string; google: bo
     <>
       <Heading title={t("signInTitle")} />
       {notice && (
-        <div className="mb-6">
-          <Notice tone={notice === "oauth" ? "danger" : "neutral"}>
-            {t(notice === "oauth" ? "oauthFailed" : "signedOutNotice")}
-          </Notice>
-        </div>
+        <div className="mb-6"><Notice tone={notices[notice].tone}>{t(notices[notice].text)}</Notice></div>
       )}
       {google && <GoogleOption next={next} />}
       <form action={action} className="space-y-5" noValidate>
@@ -172,7 +174,14 @@ export function ForgotPasswordForm() {
   );
 }
 
-export function ResetPasswordForm() {
+/** The new password, whichever way the visitor got here. */
+function NewPassword({ error }: { error?: string }) {
+  const t = useTranslations("auth");
+  return <TextField label={t("newPassword")} name="password" type="password" autoComplete="new-password" required hint={t("passwordHint")} error={error} />;
+}
+
+/** Opened from an email. */
+export function ResetPasswordForm({ token }: { token: string }) {
   const t = useTranslations("auth");
   const [state, action] = useActionState(resetPassword, idle);
   const error = useFieldError(state);
@@ -180,10 +189,37 @@ export function ResetPasswordForm() {
     <>
       <Heading title={t("resetTitle")} intro={t("resetIntro")} />
       <form action={action} className="space-y-5" noValidate>
-        <TextField label={t("newPassword")} name="password" type="password" autoComplete="new-password" required hint={t("passwordHint")} error={error("password")} />
+        <input type="hidden" name="token" value={token} />
+        <NewPassword error={error("password")} />
         <FormError state={state} />
         <SubmitButton className="w-full">{t("savePassword")}</SubmitButton>
       </form>
     </>
+  );
+}
+
+/** Opened from settings. */
+export function ChangePasswordForm({ hasPassword }: { hasPassword: boolean }) {
+  const t = useTranslations("auth");
+  const [state, action] = useActionState(changePassword, idle);
+  const error = useFieldError(state);
+  if (state.status === "success") {
+    return (
+      <div className="space-y-6">
+        <Notice tone="success">{t("passwordChanged")}</Notice>
+        <ButtonLink href="/settings" variant="secondary">{t("backToAccount")}</ButtonLink>
+      </div>
+    );
+  }
+  return (
+    <form action={action} className="space-y-5" noValidate>
+      {hasPassword && (
+        <TextField label={t("currentPassword")} name="currentPassword" type="password" autoComplete="current-password" required error={error("currentPassword")} />
+      )}
+      <NewPassword error={error("password")} />
+      <FormError state={state} />
+      <SubmitButton>{t("savePassword")}</SubmitButton>
+      {hasPassword && <p><Link href="/forgot-password" className={inlineLink}>{t("forgot")}</Link></p>}
+    </form>
   );
 }

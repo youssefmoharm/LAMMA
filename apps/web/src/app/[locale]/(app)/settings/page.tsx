@@ -8,9 +8,8 @@ import { SubmitButton } from "@/components/submit-button";
 import { getRoles } from "@/features/admin/data";
 import { signOut } from "@/features/auth/actions";
 import { getInterestIds, getCategories } from "@/features/catalogue";
-import { getAvatarUrl } from "@/features/settings/avatar";
 import { AvatarForm, NotificationsForm, ProfileForm } from "@/features/settings/forms";
-import { createClient } from "@/lib/supabase/server";
+import { runAs } from "@/lib/database";
 import { requireViewer } from "@/lib/viewer";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -31,26 +30,21 @@ function Section({ title, intro, children }: { title: string; intro?: string; ch
 }
 
 export default async function SettingsPage() {
-  const [viewer, locale, t, supabase] = await Promise.all([
-    requireViewer(),
-    getLocale(),
-    getTranslations("settings"),
-    createClient(),
-  ]);
-  const [avatarUrl, preferences, options, interestIds, tHome, tAdmin, roles] = await Promise.all([
-    getAvatarUrl(viewer.avatarPath),
-    supabase
-      .from("user_preferences")
-      .select("notify_new_products, notify_price_changes, notify_availability, notify_promotions")
-      .eq("user_id", viewer.id)
-      .single(),
+  const [viewer, locale, t] = await Promise.all([requireViewer(), getLocale(), getTranslations("settings")]);
+  const [preferences, options, interestIds, tHome, tAdmin, roles] = await Promise.all([
+    runAs(viewer.id, (db) =>
+      db
+        .selectFrom("user_preferences")
+        .select(["notify_new_products", "notify_price_changes", "notify_availability", "notify_promotions"])
+        .where("user_id", "=", viewer.id)
+        .executeTakeFirstOrThrow(),
+    ),
     getCategories(locale, true),
     getInterestIds(),
     getTranslations("home"),
     getTranslations("admin"),
     getRoles(),
   ]);
-  if (preferences.error) throw new Error("Could not load preferences", { cause: preferences.error });
   const interests = options.filter((option) => interestIds.includes(option.id));
 
   return (
@@ -59,7 +53,7 @@ export default async function SettingsPage() {
         {roles.length > 0 && <ButtonLink href="/admin" variant="secondary">{tAdmin("link")}</ButtonLink>}
       </PageHeader>
       <Section title={t("profile")}>
-        <AvatarForm url={avatarUrl} name={viewer.displayName} />
+        <AvatarForm url={viewer.avatarUrl} name={viewer.displayName} />
         <ProfileForm displayName={viewer.displayName ?? ""} username={viewer.username ?? ""} />
       </Section>
       <Section title={t("interests")}>
@@ -76,17 +70,17 @@ export default async function SettingsPage() {
       <Section title={t("notifications")} intro={t("notificationsIntro")}>
         <NotificationsForm
           current={{
-            newProducts: preferences.data.notify_new_products,
-            priceChanges: preferences.data.notify_price_changes,
-            availability: preferences.data.notify_availability,
-            promotions: preferences.data.notify_promotions,
+            newProducts: preferences.notify_new_products,
+            priceChanges: preferences.notify_price_changes,
+            availability: preferences.notify_availability,
+            promotions: preferences.notify_promotions,
           }}
         />
       </Section>
       <Section title={t("security")}>
-        {viewer.email && <p className="break-words">{t("signedInAs", { email: `\u2068${viewer.email}\u2069` })}</p>}
+        <p className="break-words">{t("signedInAs", { email: `\u2068${viewer.email}\u2069` })}</p>
         <div className="flex flex-wrap gap-3">
-          <ButtonLink href="/reset-password" variant="secondary">{t("changePassword")}</ButtonLink>
+          <ButtonLink href="/settings/password" variant="secondary">{t("changePassword")}</ButtonLink>
           <form action={signOut}><SubmitButton variant="secondary">{t("signOut")}</SubmitButton></form>
         </div>
       </Section>

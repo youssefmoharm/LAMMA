@@ -12,14 +12,14 @@
     "lint": "pnpm --filter @lamma/web lint",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm --filter @lamma/web test",
-    "test:db": "supabase test db",
+    "test:db": "node database/cli.mjs test",
     "test:e2e": "pnpm --filter @lamma/web test:e2e",
-    "db:start": "supabase start",
-    "db:reset": "supabase db reset",
-    "db:types": "supabase gen types typescript --local --schema public > packages/core/src/database.types.ts",
+    "db:start": "node database/cli.mjs start",
+    "db:stop": "node database/cli.mjs stop",
+    "db:migrate": "node database/cli.mjs migrate",
+    "db:reset": "node database/cli.mjs reset",
+    "db:types": "node database/cli.mjs types",
+    "db:app-login": "node database/cli.mjs app-login",
     "brand:build": "node apps/web/scripts/build-brand-assets.mjs"
-  },
-  "devDependencies": {
-    "supabase": "3.8.0"
   }
 }

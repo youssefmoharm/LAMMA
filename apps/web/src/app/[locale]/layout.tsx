@@ -40,9 +40,10 @@ export default async function LocaleLayout({ children, params }: Props) {
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) notFound();
   setRequestLocale(locale);
-  // Staff text is sent to staff pages only.
+  // Staff text is sent to staff pages only, and emails are written on the server.
   const messages: Partial<Awaited<ReturnType<typeof getMessages>>> = { ...(await getMessages()) };
   delete messages.admin;
+  delete messages.emails;
   return (
     <html
       lang={locale}

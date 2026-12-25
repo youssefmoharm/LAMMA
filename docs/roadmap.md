@@ -7,7 +7,7 @@ The master prompt is the source of truth for scope. This file tracks where each 
 - [x] Brand tokens, fonts, logo system, core components
 - [x] Schema for the whole product, with row-level security and access tests
 - [x] Email and password accounts, confirmation, recovery, secure sessions
-- [x] Google sign-in (written; needs credentials to test and switch on)
+- [x] Google sign-in (tested against a stand-in; needs credentials to switch on)
 - [x] Skippable onboarding: interests and brands
 - [x] Responsive shell in Arabic and English
 - [x] Profile, photo, username, language, interests, notification choices
@@ -32,7 +32,7 @@ Moved, because each needs something Phase 2 does not have:
 - Sizes and colours: Phase 5. The table exists, but nobody can keep it current by hand
 - Resized product photos: Phase 3, with the safe fetching it depends on
 
-## Phase 3: Adding products
+## Phase 3: Adding products (built)
 
 - [x] Safe fetching: address checks at every redirect, limits, per-person rate limiting
 - [x] Extraction from JSON-LD, Open Graph and basic metadata
@@ -49,6 +49,12 @@ Moved to later phases:
 - Uploading a photo from the device: Phase 4, with the app's camera and photo library
 - Sharing from iPhone: Phase 4, because a website cannot receive shares there
 - Sizes and colours read from a store page: Phase 5
+
+## Move to a free database (built)
+
+- [x] Plain Postgres in place of Supabase, hosted on Neon's free plan
+- [x] Sign-in, account photos and brand logos inside the app
+- [ ] The site itself on a free host, with a mail sender
 
 ## Phase 4: Mobile
 

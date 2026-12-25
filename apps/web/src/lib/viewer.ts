@@ -2,44 +2,46 @@ import "server-only";
 import { getLocale } from "next-intl/server";
 import { cache } from "react";
 import { redirect } from "@/i18n/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { getSession } from "./session";
+import { runAs } from "./database";
 
 export type Viewer = {
   id: string;
-  email: string | null;
+  email: string;
   displayName: string | null;
   username: string | null;
-  avatarPath: string | null;
+  avatarUrl: string | null;
   onboarded: boolean;
 };
 
-/** The signed-in shopper, verified once per request. */
+/** The signed-in shopper, read once per request. */
 export const getViewer = cache(async (): Promise<Viewer | null> => {
-  const supabase = await createClient();
-  const { data } = await supabase.auth.getClaims();
-  if (!data) return null;
-  const { data: profile, error } = await supabase
-    .from("user_profiles")
-    .select("id, display_name, username, avatar_path, onboarded_at")
-    .eq("id", data.claims.sub)
-    .maybeSingle();
-  if (error) throw new Error("Could not load the profile", { cause: error });
-  // A valid token for a deleted account has no profile.
+  const session = await getSession();
+  if (!session) return null;
+  const { id, email } = session.user;
+  const profile = await runAs(id, (db) =>
+    db
+      .selectFrom("user_profiles as profile")
+      .leftJoin("user_avatars as avatar", "avatar.user_id", "profile.id")
+      .select(["profile.display_name", "profile.username", "profile.onboarded_at", "avatar.id as avatar_id"])
+      .where("profile.id", "=", id)
+      .executeTakeFirst(),
+  );
+  // The browser's copy of a session can outlive a deleted account by a few minutes.
   if (!profile) return null;
   return {
-    id: profile.id,
-    email: data.claims.email ?? null,
+    id,
+    email,
     displayName: profile.display_name,
     username: profile.username,
-    avatarPath: profile.avatar_path,
+    avatarUrl: profile.avatar_id && `/photo/avatar-${profile.avatar_id}`,
     onboarded: profile.onboarded_at !== null,
   };
 });
 
 export async function requireViewer(): Promise<Viewer> {
   const viewer = await getViewer();
-  // `expired` stops the proxy from sending a still-valid token of a deleted
-  // account straight back here.
+  // `expired` stops the proxy from sending that browser straight back here.
   if (!viewer) {
     return redirect({ href: { pathname: "/sign-in", query: { expired: "1" } }, locale: await getLocale() });
   }

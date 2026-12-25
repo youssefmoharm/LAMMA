@@ -1,10 +1,10 @@
+import type { RecordStatus } from "@lamma/database/types";
 import { Search } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { buttonStyles } from "@/components/button";
 import { SelectField } from "@/components/select-field";
 import type { Query } from "@/lib/query";
-import type { Status } from "./data";
 
 /** A plain GET form: the address holds the search. */
 export function TableFilters({ query, extra = [] }: { query: Query; extra?: { value: string; label: string }[] }) {
@@ -38,7 +38,7 @@ export function Table({ label, head, children }: { label: string; head: string[]
   );
 }
 
-export function StatusLabel({ status }: { status: Status }) {
+export function StatusLabel({ status }: { status: RecordStatus }) {
   const t = useTranslations("admin");
   const tone = { pending: "border-control bg-surface text-text", published: "border-brand bg-brand text-on-brand", rejected: "border-danger text-danger", archived: "border-line text-text-muted" }[status];
   return <span className={`inline-block rounded-sm border px-2 py-0.5 text-sm font-medium whitespace-nowrap ${tone}`}>{t(status)}</span>;

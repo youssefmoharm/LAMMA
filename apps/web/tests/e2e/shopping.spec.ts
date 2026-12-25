@@ -1,5 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
-import { registerAndSkip } from "./support";
+import type { Page } from "@playwright/test";
+import { expect, registerAndSkip, test } from "./support";
 
 const cards = (page: Page) => page.getByRole("main").getByRole("article");
 const card = (page: Page, title: string) => cards(page).filter({ has: page.getByRole("link", { name: title, exact: true }) }).first();

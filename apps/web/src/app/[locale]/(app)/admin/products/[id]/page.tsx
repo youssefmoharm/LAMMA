@@ -15,7 +15,7 @@ export default async function EditProductPage({ params }: { params: Promise<{ id
   const [product, categories, brands] = await Promise.all([getAdminProduct(id), getCategories(locale), getBrandOptions()]);
   if (!product) notFound();
   const sent = product.title === null ? await getSuggestion(id) : null;
-  const photos = sent ? [...new Set([sent.image_url, ...(sent.images ?? [])].flatMap((url) => url ?? []))].slice(0, 10) : product.product_images.map((image) => image.url);
+  const photos = sent ? [...new Set([sent.image_url, ...(sent.images ?? [])].flatMap((url) => url ?? []))].slice(0, 10) : product.images.map((image) => image.url);
   return (
     <div className="page">
       <PageHeader title={t("editProduct")} intro={product.title ?? undefined} />
@@ -35,16 +35,16 @@ export default async function EditProductPage({ params }: { params: Promise<{ id
           title: product.title ?? sent?.title ?? "",
           description: product.description ?? sent?.description ?? "",
           brandId: product.brand_id ?? sent?.brand_id ?? "",
-          merchantName: product.merchants.name,
+          merchantName: product.merchant,
           price: (product.price ?? sent?.price)?.toString() ?? "",
           originalPrice: product.original_price?.toString() ?? "",
           currency: product.currency_code ?? sent?.currency_code ?? "EGP",
           availability: product.availability,
           images: photos.join("\n"),
-          releasedOn: product.released_at?.slice(0, 10) ?? "",
+          releasedOn: product.released_at?.toISOString().slice(0, 10) ?? "",
           status: product.status,
           featured: product.is_featured,
-          categoryIds: sent?.category_id ? [sent.category_id] : product.product_category_links.map((link) => link.category_id),
+          categoryIds: sent?.category_id ? [sent.category_id] : product.categories.map((link) => link.category_id),
         }}
       />
     </div>

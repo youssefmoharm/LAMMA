@@ -15,11 +15,11 @@ export function formatNumber(value: number, locale: Locale): string {
   return new Intl.NumberFormat(tags[locale]).format(value);
 }
 
-export function formatDate(date: string, locale: Locale): string {
+export function formatDate(date: Date, locale: Locale): string {
   return new Intl.DateTimeFormat(tags[locale], {
     day: "numeric",
     month: "long",
     year: "numeric",
     timeZone: "Africa/Cairo",
-  }).format(new Date(date));
+  }).format(date);
 }

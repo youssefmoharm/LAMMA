@@ -12,9 +12,9 @@ describe("sign-up rules", () => {
     const result = signUp({ email: "nope", password: "short" });
     expect(result.success || fieldErrors(result.error)).toEqual({ email: "email", password: "passwordShort" });
   });
-  it("counts bytes, not letters, against the password limit", () => {
-    expect(signUp({ password: "س".repeat(36) }).success).toBe(true);
-    expect(signUp({ password: "س".repeat(37) }).success).toBe(false);
+  it("counts letters against the password limit, in any language", () => {
+    expect(signUp({ password: "س".repeat(128) }).success).toBe(true);
+    expect(signUp({ password: "س".repeat(129) }).success).toBe(false);
   });
 });
 

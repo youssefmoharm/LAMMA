@@ -1,10 +1,10 @@
 import "server-only";
-import type { Json } from "@lamma/core/database";
 import { siteDomain } from "@lamma/core/urls";
+import type { Json } from "@lamma/database/types";
 import { z } from "zod";
 import type { Extracted } from "@/lib/links/extract";
 import type { FailureReason } from "@/lib/links/safe-fetch";
-import { createClient } from "@/lib/supabase/server";
+import { asViewer, call } from "@/lib/session";
 
 /** Why the review page has gaps. Null means everything was read. */
 export type Gap = FailureReason | "incomplete" | "not_product" | "no_details";
@@ -30,13 +30,13 @@ const object = (value: Json | null): Record<string, Json | undefined> =>
 
 export async function getSubmission(id: string): Promise<Submission | null> {
   if (!z.uuid().safeParse(id).success) return null;
-  const supabase = await createClient();
-  const { data: row, error } = await supabase
-    .from("url_submissions")
-    .select("id, kind, status, failure_reason, submitted_url, final_url, extracted, details, product_id")
-    .eq("id", id)
-    .maybeSingle();
-  if (error) throw new Error("Could not load the link", { cause: error });
+  const row = await asViewer((db) =>
+    db
+      .selectFrom("url_submissions")
+      .select(["id", "kind", "status", "failure_reason", "submitted_url", "final_url", "extracted", "details", "product_id"])
+      .where("id", "=", id)
+      .executeTakeFirst(),
+  );
   if (!row) return null;
   const link = row.final_url ?? row.submitted_url;
   return {
@@ -54,16 +54,14 @@ export async function getSubmission(id: string): Promise<Submission | null> {
 
 /** Published names, offered while typing so that one brand is not spelled five ways. */
 export async function getBrandNames(): Promise<string[]> {
-  const supabase = await createClient();
-  const { data, error } = await supabase.from("brands").select("name").eq("status", "published").order("name").limit(500);
-  if (error) throw new Error("Could not load brands", { cause: error });
-  return data.map((brand) => brand.name);
+  const rows = await asViewer((db) =>
+    db.selectFrom("brands").select("name").where("status", "=", "published").orderBy("name").limit(500).execute(),
+  );
+  return rows.map((brand) => brand.name);
 }
 
 /** The published brand whose own site this is. */
 export async function getBrandOfStore(store: string): Promise<string | null> {
-  const supabase = await createClient();
-  const { data, error } = await supabase.rpc("find_brand", { p_domain: store });
-  if (error) throw new Error("Could not look up the store", { cause: error });
-  return data[0]?.name ?? null;
+  const [brand] = await call("find_brand", { p_domain: store });
+  return brand?.name ?? null;
 }

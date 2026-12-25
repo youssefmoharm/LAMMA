@@ -24,16 +24,12 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Start Supabase
-        run: |
-          pnpm db:start
-          key=$(pnpm exec supabase status -o json | jq -r .PUBLISHABLE_KEY)
-          sed "s|^NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=.*|NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$key|" \
-            apps/web/.env.example > apps/web/.env.local
+      - run: pnpm db:start
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm test:db
+      - run: node database/cli.mjs types --check
       - run: pnpm build
       - run: pnpm --filter @lamma/web exec playwright install --with-deps chromium
       - run: pnpm test:e2e

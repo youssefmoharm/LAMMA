@@ -1,15 +1,24 @@
-function required(name: string, value: string | undefined): string {
+import "server-only";
+
+function required(name: string): string {
+  const value = process.env[name];
   if (!value) throw new Error(`Missing environment variable ${name}. See apps/web/.env.example.`);
   return value;
 }
 
-// NEXT_PUBLIC_ names must be written out in full for Next.js to inline them.
+/** Settings and secrets, read on the server only. */
 export const env = {
-  supabaseUrl: required("NEXT_PUBLIC_SUPABASE_URL", process.env.NEXT_PUBLIC_SUPABASE_URL),
-  supabaseKey: required(
-    "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY",
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
-  ),
-  siteUrl: required("NEXT_PUBLIC_SITE_URL", process.env.NEXT_PUBLIC_SITE_URL),
-  googleAuth: process.env.NEXT_PUBLIC_GOOGLE_AUTH === "true",
+  /** The app's own login. The database owner's address never belongs here. */
+  databaseUrl: required("DATABASE_URL"),
+  authSecret: required("AUTH_SECRET"),
+  smtpUrl: required("SMTP_URL"),
+  mailFrom: required("MAIL_FROM"),
+  siteUrl: required("NEXT_PUBLIC_SITE_URL"),
+  /** "Continue with Google" shows only when both are set. */
+  google:
+    process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET
+      ? { clientId: process.env.GOOGLE_CLIENT_ID, clientSecret: process.env.GOOGLE_CLIENT_SECRET }
+      : null,
 };
+
+if (env.authSecret.length < 32) throw new Error("AUTH_SECRET must be at least 32 random characters.");

@@ -1,25 +1,24 @@
 import "server-only";
 import type { Locale } from "@lamma/core/locales";
-import type { Database } from "@lamma/core/database";
+import type { AppRole, RecordStatus } from "@lamma/database/types";
+import { jsonArrayFrom } from "kysely/helpers/postgres";
 import { notFound } from "next/navigation";
 import { cache } from "react";
-import { unwrap } from "@/features/catalogue";
-import { createClient } from "@/lib/supabase/server";
+import { runAs } from "@/lib/database";
+import { asViewer, call, getUserId } from "@/lib/session";
 
-export type Role = Database["public"]["Enums"]["app_role"];
-export type Status = Database["public"]["Enums"]["record_status"];
-export const statuses = ["pending", "published", "rejected", "archived"] as const satisfies readonly Status[];
+export const statuses = ["pending", "published", "rejected", "archived"] as const satisfies readonly RecordStatus[];
 export const rowLimit = 100;
 
-export const getRoles = cache(async (): Promise<Role[]> => {
-  const supabase = await createClient();
-  const { data: session } = await supabase.auth.getClaims();
-  if (!session) return [];
-  return unwrap(await supabase.from("user_roles").select("role").eq("user_id", session.claims.sub), "roles").map((row) => row.role);
+export const getRoles = cache(async (): Promise<AppRole[]> => {
+  const userId = await getUserId();
+  if (!userId) return [];
+  const rows = await runAs(userId, (db) => db.selectFrom("user_roles").select("role").where("user_id", "=", userId).execute());
+  return rows.map((row) => row.role);
 });
 
 /** Hides the pages. The database refuses the operations on its own. */
-export async function requireStaff(role?: Role): Promise<void> {
+export async function requireStaff(role?: AppRole): Promise<void> {
   const roles = await getRoles();
   if (roles.length === 0 || (role && !roles.includes(role))) notFound();
 }
@@ -30,130 +29,130 @@ export type Overview = Record<
   number
 >;
 
-export async function getOverview(): Promise<Overview> {
-  const supabase = await createClient();
-  return unwrap(await supabase.rpc("admin_overview"), "the overview") as Overview;
-}
+export const getOverview = async () => (await call("admin_overview", {})) as Overview;
 
 type ListQuery = { q?: string; status?: string };
-const isStatus = (value: string | undefined): value is Status => statuses.includes(value as Status);
+const isStatus = (value: string | undefined): value is RecordStatus => statuses.includes(value as RecordStatus);
 /** Escapes what LIKE would read as a wildcard. */
 const like = (value: string) => `%${value.replace(/[\\%_]/g, "\\$&")}%`;
 
-/** A value inside an `or` filter, where commas and brackets would otherwise end it. */
-const quoted = (value: string) => `"${value.replace(/["\\]/g, "\\$&")}"`;
-
-export async function getAdminBrands({ q, status }: ListQuery) {
-  const supabase = await createClient();
-  let query = supabase
-    .from("brands")
-    .select("id, slug, name, name_ar, website_domain, status, verification, is_featured")
-    .order("updated_at", { ascending: false })
-    .limit(rowLimit);
-  if (q) query = query.ilike("search_text", like(q.toLowerCase()));
-  if (isStatus(status)) query = query.eq("status", status);
-  return unwrap(await query, "brands");
+export function getAdminBrands({ q, status }: ListQuery) {
+  return asViewer((db) => {
+    let query = db
+      .selectFrom("brands")
+      .select(["id", "slug", "name", "name_ar", "website_domain", "status", "verification", "is_featured"])
+      .orderBy("updated_at", "desc")
+      .limit(rowLimit);
+    if (q) query = query.where("search_text", "ilike", like(q.toLowerCase()));
+    if (isStatus(status)) query = query.where("status", "=", status);
+    return query.execute();
+  });
 }
 
-export async function getAdminProducts({ q, status }: ListQuery) {
-  const supabase = await createClient();
-  let query = supabase
-    .from("products")
-    .select("id, title, canonical_url, price, original_price, currency_code, availability, last_verified_at, status, brands(name)")
-    .order("updated_at", { ascending: false })
-    .limit(rowLimit);
-  if (q) query = query.or(`title.ilike.${quoted(like(q))},canonical_url.ilike.${quoted(like(q))}`);
-  if (isStatus(status)) query = query.eq("status", status);
-  if (status === "stale") {
-    query = query
-      .eq("status", "published")
-      .not("price", "is", null)
-      .lt("last_verified_at", new Date(Date.now() - 14 * 86_400_000).toISOString());
-  }
-  return unwrap(await query, "products");
+export function getAdminProducts({ q, status }: ListQuery) {
+  return asViewer((db) => {
+    let query = db
+      .selectFrom("products as product")
+      .leftJoin("brands as brand", "brand.id", "product.brand_id")
+      .select([
+        "product.id", "product.title", "product.canonical_url", "product.price", "product.original_price", "product.currency_code",
+        "product.availability", "product.last_verified_at", "product.status", "brand.name as brand",
+      ])
+      .orderBy("product.updated_at", "desc")
+      .limit(rowLimit);
+    if (q) query = query.where((eb) => eb.or([eb("product.title", "ilike", like(q)), eb("product.canonical_url", "ilike", like(q))]));
+    if (isStatus(status)) query = query.where("product.status", "=", status);
+    if (status === "stale") {
+      query = query
+        .where("product.status", "=", "published")
+        .where("product.price", "is not", null)
+        .where("product.last_verified_at", "<", new Date(Date.now() - 14 * 86_400_000));
+    }
+    return query.execute();
+  });
 }
 
-export async function getAdminBrand(id: string) {
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("brands")
-    .select(
-      `id, slug, name, name_ar, description_en, description_ar, website_url, logo_path, origin_country_code, status,
-       verification, is_featured, brand_categories(category_id)`,
-    )
-    .eq("id", id)
-    .maybeSingle();
-  if (error) throw new Error("Could not load the brand", { cause: error });
-  return data;
+export function getAdminBrand(id: string) {
+  return asViewer((db) =>
+    db
+      .selectFrom("brands as brand")
+      .leftJoin("brand_logos as logo", "logo.brand_id", "brand.id")
+      .select((eb) => [
+        "brand.id", "brand.slug", "brand.name", "brand.name_ar", "brand.description_en", "brand.description_ar", "brand.website_url",
+        "brand.origin_country_code", "brand.status", "brand.verification", "brand.is_featured", "logo.id as logo_id",
+        jsonArrayFrom(eb.selectFrom("brand_categories as link").select("link.category_id").whereRef("link.brand_id", "=", "brand.id")).as("categories"),
+      ])
+      .where("brand.id", "=", id)
+      .executeTakeFirst(),
+  );
 }
 
-export async function getAdminProduct(id: string) {
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("products")
-    .select(
-      `id, brand_id, title, description, product_url, price, original_price, currency_code, availability, status,
-       is_featured, released_at, last_verified_at, merchants!inner(name), product_images(url, position),
-       product_category_links(category_id)`,
-    )
-    .eq("id", id)
-    .order("position", { referencedTable: "product_images" })
-    .maybeSingle();
-  if (error) throw new Error("Could not load the product", { cause: error });
-  return data;
+export function getAdminProduct(id: string) {
+  return asViewer((db) =>
+    db
+      .selectFrom("products as product")
+      .innerJoin("merchants as merchant", "merchant.id", "product.merchant_id")
+      .select((eb) => [
+        "product.id", "product.brand_id", "product.title", "product.description", "product.product_url", "product.price",
+        "product.original_price", "product.currency_code", "product.availability", "product.status", "product.is_featured",
+        "product.released_at", "product.last_verified_at", "merchant.name as merchant",
+        jsonArrayFrom(
+          eb.selectFrom("product_images as image").select("image.url").whereRef("image.product_id", "=", "product.id").orderBy("image.position"),
+        ).as("images"),
+        jsonArrayFrom(
+          eb.selectFrom("product_category_links as link").select("link.category_id").whereRef("link.product_id", "=", "product.id"),
+        ).as("categories"),
+      ])
+      .where("product.id", "=", id)
+      .executeTakeFirst(),
+  );
 }
 
 /** What a shopper sent with a link nobody has described yet. A starting point for staff, not a fact. */
 export async function getSuggestion(productId: string) {
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("product_sources")
-    .select("payload")
-    .eq("product_id", productId)
-    .order("retrieved_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  if (error) throw new Error("Could not load what was sent", { cause: error });
-  return (data?.payload ?? {}) as {
+  const row = await asViewer((db) =>
+    db
+      .selectFrom("product_sources")
+      .select("payload")
+      .where("product_id", "=", productId)
+      .orderBy("retrieved_at", "desc")
+      .limit(1)
+      .executeTakeFirst(),
+  );
+  return (row?.payload ?? {}) as {
     title?: string; description?: string | null; price?: number; currency_code?: string;
     brand_id?: string; brand_name?: string; category_id?: string; images?: string[]; image_url?: string;
   };
 }
 
-export async function getReports() {
-  const supabase = await createClient();
-  return unwrap(await supabase.rpc("admin_reports"), "reports");
-}
+export const getReports = () => call("admin_reports", {});
+export const getFailedLinks = () => call("admin_failed_links", {});
+export const getStaff = () => call("admin_list_staff", {});
 
-export async function getFailedLinks() {
-  const supabase = await createClient();
-  return unwrap(await supabase.rpc("admin_failed_links"), "links");
-}
-
-export async function getBrandOptions() {
-  const supabase = await createClient();
-  const rows = unwrap(
-    await supabase.from("brands").select("id, name").in("status", ["pending", "published"]).order("name").limit(1000),
-    "brands",
+export function getBrandOptions() {
+  return asViewer((db) =>
+    db
+      .selectFrom("brands")
+      .select(["id as value", "name as label"])
+      .where("status", "in", ["pending", "published"])
+      .orderBy("name")
+      .limit(1000)
+      .execute(),
   );
-  return rows.map((row) => ({ value: row.id, label: row.name }));
 }
 
 export async function getCountryOptions(locale: Locale) {
-  const supabase = await createClient();
-  const rows = unwrap(await supabase.from("countries").select("code, name_en, name_ar").order("name_en"), "countries");
+  const rows = await asViewer((db) => db.selectFrom("countries").select(["code", "name_en", "name_ar"]).orderBy("name_en").execute());
   return rows.map((row) => ({ value: row.code, label: locale === "ar" ? row.name_ar : row.name_en }));
 }
 
-export async function getAdminCategories() {
-  const supabase = await createClient();
-  return unwrap(
-    await supabase.from("product_categories").select("id, slug, name_en, name_ar, sort_order, is_interest").order("sort_order").order("slug"),
-    "categories",
+export function getAdminCategories() {
+  return asViewer((db) =>
+    db
+      .selectFrom("product_categories")
+      .select(["id", "slug", "name_en", "name_ar", "sort_order", "is_interest"])
+      .orderBy("sort_order")
+      .orderBy("slug")
+      .execute(),
   );
-}
-
-export async function getStaff() {
-  const supabase = await createClient();
-  return unwrap(await supabase.rpc("admin_list_staff"), "staff");
 }
