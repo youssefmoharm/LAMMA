@@ -60,7 +60,7 @@ select is((select count(*) from saved_products)::int, 0, 'B cannot see A''s save
 select is((select count(*) from collections)::int, 0, 'B cannot see A''s collections');
 select is((select count(*) from user_interests)::int, 0, 'B cannot see A''s interests');
 select is((select count(*) from products where canonical_url like 'https://shop.example/%')::int, 1, 'B cannot see A''s unpublished product');
-select is((select count(*) from product_images)::int, 0, 'nor its image');
+select is((select count(*) from product_images where product_id = '30000000-0000-0000-0000-000000000002')::int, 0, 'nor its image');
 select throws_ok($$insert into saved_products (user_id, product_id) values
   ('00000000-0000-0000-0000-00000000000b','30000000-0000-0000-0000-000000000002')$$, '42501', null, 'B cannot save a product they cannot see');
 select throws_ok($$insert into collection_products (collection_id, user_id, product_id) values

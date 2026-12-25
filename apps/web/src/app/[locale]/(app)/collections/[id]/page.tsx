@@ -1,0 +1,48 @@
+import type { Metadata } from "next";
+import { getLocale, getTranslations } from "next-intl/server";
+import { notFound } from "next/navigation";
+import { cache } from "react";
+import { z } from "zod";
+import { ButtonLink } from "@/components/button";
+import { EmptyState } from "@/components/empty-state";
+import { PageHeader } from "@/components/page-header";
+import { ShowMore } from "@/components/show-more";
+import { getCollections, getSaved } from "@/features/catalogue";
+import { CollectionControls, UnfileButton } from "@/features/library/collection-controls";
+import { ProductGrid } from "@/features/products/product-grid";
+import { readCount, type RawQuery } from "@/lib/query";
+
+type Props = { params: Promise<{ id: string }>; searchParams: Promise<RawQuery> };
+
+const loadCollection = cache(async (id: string) =>
+  z.uuid().safeParse(id).success ? (await getCollections(id))[0] : undefined,
+);
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const collection = await loadCollection((await params).id);
+  return { title: collection?.name };
+}
+
+export default async function CollectionPage({ params, searchParams }: Props) {
+  const [{ id }, raw, locale, t] = await Promise.all([params, searchParams, getLocale(), getTranslations("collections")]);
+  const collection = await loadCollection(id);
+  if (!collection) notFound();
+  const count = readCount(raw);
+  const products = await getSaved(locale, { p_collection: id }, count);
+  return (
+    <div className="page">
+      <PageHeader title={collection.name} intro={t("count", { count: collection.count })}>
+        <CollectionControls id={id} name={collection.name} />
+      </PageHeader>
+      {products.items.length ? (
+        <ProductGrid products={products.items} first action={(product) => <UnfileButton collectionId={id} product={{ id: product.id, title: product.title }} />} />
+      ) : (
+        <EmptyState title={t("emptyCollectionTitle")} text={t("emptyCollectionText")}>
+          <ButtonLink href="/saved">{t("fromSaved")}</ButtonLink>
+          <ButtonLink href="/discover" variant="secondary">{t("fromDiscover")}</ButtonLink>
+        </EmptyState>
+      )}
+      <ShowMore query={{}} shown={count} hasMore={products.hasMore} />
+    </div>
+  );
+}

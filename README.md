@@ -6,7 +6,7 @@ LAMMA has no checkout. Merchants handle payment and delivery.
 
 ## Status
 
-Phase 1 (foundation) is built. Phases and what each one needs are in [docs/roadmap.md](docs/roadmap.md).
+Phases 1 (foundation) and 2 (core shopping) are built. Phases and what each one needs are in [docs/roadmap.md](docs/roadmap.md).
 
 ## Layout
 
@@ -28,7 +28,7 @@ cp apps/web/.env.example apps/web/.env.local   # paste the publishable key
 pnpm dev                                       # http://localhost:3000
 ```
 
-Emails sent locally, such as sign-up confirmation, appear at http://127.0.0.1:54324. The four "Sample" brands come from `supabase/seed.sql`, which never runs on a hosted project.
+Emails sent locally, such as sign-up confirmation, appear at http://127.0.0.1:54324. The "Sample" brands and products and a local administrator (`admin@lamma.test`, password `local-admin-only`) come from `supabase/seed.sql`, which never runs on a hosted project.
 
 ## Checks
 
@@ -47,3 +47,9 @@ After changing a migration, run `pnpm db:reset && pnpm db:types`. After changing
 3. For Google sign-in, add its credentials in Supabase, allow `https://<domain>/auth/callback`, and set `NEXT_PUBLIC_GOOGLE_AUTH=true`.
 4. Create a Vercel project with `apps/web` as its root and set the variables from `.env.example`.
 5. Set up visitor address forwarding for sign-in limits. See the known limits in [docs/architecture.md](docs/architecture.md).
+6. Sign up on the live site, then make yourself the first administrator in the Supabase SQL editor. After that, manage staff under Account, Open admin.
+
+   ```sql
+   insert into public.user_roles (user_id, role)
+   select id, 'admin' from auth.users where email = 'you@example.com';
+   ```

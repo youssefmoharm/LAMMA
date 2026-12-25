@@ -7,6 +7,7 @@
     "./brand": "./src/brand.ts",
     "./database": "./src/database.types.ts",
     "./locales": "./src/locales.ts",
+    "./urls": "./src/urls.ts",
     "./validation": "./src/validation.ts"
   },
   "scripts": { "typecheck": "tsc --noEmit" },

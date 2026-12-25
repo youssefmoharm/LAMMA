@@ -26,7 +26,20 @@ The browser talks only to Next.js, and Next.js talks to Supabase as the signed-i
 
 **Countries and currencies are data.** Egypt is a row in `countries`, not a constant.
 
+**The feed is one readable function.** `home_feed` adds up plain signals, and its weights are the whole algorithm. It takes a time, so the order holds still while someone scrolls, saves and follows.
+
+**Search folds spelling, never the query.** `private.normalize_search` treats hamza forms, ta marbuta, vowel marks and Arabic digits alike. Products are also found by brand and category name in both languages.
+
+**Claims need a threshold or a date.** "Saved most" needs five people in 30 days. "New arrival" needs a release date stated by the brand. A price older than 14 days is shown as possibly changed.
+
+**Staff change the catalogue through functions.** Staff accounts have no write access to the tables. Each `admin_*` function checks the role, and a new price or stock level is refused unless someone confirms checking it, which records a reading.
+
+**List state lives in the address.** Search, filters and length survive opening a product and going back.
+
 ## Known limits
+
+- Product photos load directly from the merchant at full size. `next/image` would need an allow-list of every shop, or would become an open proxy. Phase 3 replaces this.
+- Lists stop at 240 items and ask the shopper to search or filter.
 
 - Google sign-in is written but untested, because it needs real credentials. Its button stays hidden until enabled.
 - The content security policy blocks framing, plugins and base-tag changes. It does not yet restrict scripts, which needs per-request nonces and would stop public pages from being prerendered.

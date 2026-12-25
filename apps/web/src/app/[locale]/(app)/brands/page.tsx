@@ -3,27 +3,33 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { ButtonLink } from "@/components/button";
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
-import { BrandList } from "@/features/brands/brand-list";
-import { getFollowedBrands } from "@/features/catalogue";
+import { ShowMore } from "@/components/show-more";
+import { BrandGrid } from "@/features/brands/brand-card";
+import { countFollowedBrands, getMyBrands } from "@/features/catalogue";
+import { readCount, type RawQuery } from "@/lib/query";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("brands");
   return { title: t("title") };
 }
 
-export default async function MyBrandsPage() {
+export default async function MyBrandsPage({ searchParams }: { searchParams: Promise<RawQuery> }) {
+  const count = readCount(await searchParams);
   const [locale, t] = await Promise.all([getLocale(), getTranslations("brands")]);
-  const { brands, total } = await getFollowedBrands(locale);
+  const [brands, total] = await Promise.all([getMyBrands(locale, count), countFollowedBrands()]);
   return (
     <div className="page">
-      <PageHeader title={t("title")} intro={total ? t("intro", { count: total }) : undefined} />
-      {total ? (
-        <BrandList brands={brands} followed={new Set(brands.map((brand) => brand.id))} />
+      <PageHeader title={t("title")} intro={brands.items.length ? t("intro", { count: total }) : undefined}>
+        {brands.items.length > 0 && <ButtonLink href="/discover/brands" variant="quiet">{t("discover")}</ButtonLink>}
+      </PageHeader>
+      {brands.items.length ? (
+        <BrandGrid brands={brands.items} />
       ) : (
         <EmptyState title={t("emptyTitle")} text={t("emptyText")}>
-          <ButtonLink href="/discover">{t("discover")}</ButtonLink>
+          <ButtonLink href="/discover/brands">{t("discover")}</ButtonLink>
         </EmptyState>
       )}
+      <ShowMore query={{}} shown={count} hasMore={brands.hasMore} />
     </div>
   );
 }

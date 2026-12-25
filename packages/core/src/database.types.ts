@@ -79,14 +79,14 @@ isOneToOne: false
                   ]
                 },"brands": {
                   Row: {
-                    "created_at": string,"description_ar": string | null,"description_en": string | null,"id": string,"is_featured": boolean,"logo_path": string | null,"name": string,"name_ar": string | null,"origin_country_code": string | null,"slug": string,"status": Database["public"]['Enums']["record_status"],"submitted_by": string | null,"updated_at": string,"verification": Database["public"]['Enums']["verification_status"],"website_domain": string | null,"website_url": string | null
+                    "created_at": string,"description_ar": string | null,"description_en": string | null,"id": string,"is_featured": boolean,"logo_path": string | null,"name": string,"name_ar": string | null,"origin_country_code": string | null,"search_text": string | null,"slug": string,"status": Database["public"]['Enums']["record_status"],"submitted_by": string | null,"updated_at": string,"verification": Database["public"]['Enums']["verification_status"],"website_domain": string | null,"website_url": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"description_ar"?: string | null,"description_en"?: string | null,"id"?: string,"is_featured"?: boolean,"logo_path"?: string | null,"name": string,"name_ar"?: string | null,"origin_country_code"?: string | null,"slug": string,"status"?: Database["public"]['Enums']["record_status"],"submitted_by"?: string | null,"updated_at"?: string,"verification"?: Database["public"]['Enums']["verification_status"],"website_domain"?: string | null,"website_url"?: string | null
+                    "created_at"?: string,"description_ar"?: string | null,"description_en"?: string | null,"id"?: string,"is_featured"?: boolean,"logo_path"?: string | null,"name": string,"name_ar"?: string | null,"origin_country_code"?: string | null,"search_text"?: never,"slug": string,"status"?: Database["public"]['Enums']["record_status"],"submitted_by"?: string | null,"updated_at"?: string,"verification"?: Database["public"]['Enums']["verification_status"],"website_domain"?: string | null,"website_url"?: string | null
                   }
                   Update: {
-                    "created_at"?: string,"description_ar"?: string | null,"description_en"?: string | null,"id"?: string,"is_featured"?: boolean,"logo_path"?: string | null,"name"?: string,"name_ar"?: string | null,"origin_country_code"?: string | null,"slug"?: string,"status"?: Database["public"]['Enums']["record_status"],"submitted_by"?: string | null,"updated_at"?: string,"verification"?: Database["public"]['Enums']["verification_status"],"website_domain"?: string | null,"website_url"?: string | null
+                    "created_at"?: string,"description_ar"?: string | null,"description_en"?: string | null,"id"?: string,"is_featured"?: boolean,"logo_path"?: string | null,"name"?: string,"name_ar"?: string | null,"origin_country_code"?: string | null,"search_text"?: never,"slug"?: string,"status"?: Database["public"]['Enums']["record_status"],"submitted_by"?: string | null,"updated_at"?: string,"verification"?: Database["public"]['Enums']["verification_status"],"website_domain"?: string | null,"website_url"?: string | null
                   }
                   Relationships: [
                     {
@@ -377,14 +377,14 @@ isOneToOne: false
                   ]
                 },"products": {
                   Row: {
-                    "availability": Database["public"]['Enums']["availability"],"brand_id": string | null,"canonical_url": string,"created_at": string,"currency_code": string | null,"description": string | null,"id": string,"is_featured": boolean,"last_verified_at": string | null,"merchant_id": string,"original_price": number | null,"price": number | null,"product_url": string,"published_at": string | null,"source": Database["public"]['Enums']["source_type"],"status": Database["public"]['Enums']["record_status"],"submitted_by": string | null,"title": string | null,"updated_at": string
+                    "availability": Database["public"]['Enums']["availability"],"brand_id": string | null,"canonical_url": string,"created_at": string,"currency_code": string | null,"description": string | null,"id": string,"is_featured": boolean,"last_verified_at": string | null,"merchant_id": string,"original_price": number | null,"price": number | null,"product_url": string,"published_at": string | null,"released_at": string | null,"search_text": string,"source": Database["public"]['Enums']["source_type"],"status": Database["public"]['Enums']["record_status"],"submitted_by": string | null,"title": string | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "availability"?: Database["public"]['Enums']["availability"],"brand_id"?: string | null,"canonical_url": string,"created_at"?: string,"currency_code"?: string | null,"description"?: string | null,"id"?: string,"is_featured"?: boolean,"last_verified_at"?: string | null,"merchant_id": string,"original_price"?: number | null,"price"?: number | null,"product_url": string,"published_at"?: string | null,"source": Database["public"]['Enums']["source_type"],"status"?: Database["public"]['Enums']["record_status"],"submitted_by"?: string | null,"title"?: string | null,"updated_at"?: string
+                    "availability"?: Database["public"]['Enums']["availability"],"brand_id"?: string | null,"canonical_url": string,"created_at"?: string,"currency_code"?: string | null,"description"?: string | null,"id"?: string,"is_featured"?: boolean,"last_verified_at"?: string | null,"merchant_id": string,"original_price"?: number | null,"price"?: number | null,"product_url": string,"published_at"?: string | null,"released_at"?: string | null,"search_text"?: string,"source": Database["public"]['Enums']["source_type"],"status"?: Database["public"]['Enums']["record_status"],"submitted_by"?: string | null,"title"?: string | null,"updated_at"?: string
                   }
                   Update: {
-                    "availability"?: Database["public"]['Enums']["availability"],"brand_id"?: string | null,"canonical_url"?: string,"created_at"?: string,"currency_code"?: string | null,"description"?: string | null,"id"?: string,"is_featured"?: boolean,"last_verified_at"?: string | null,"merchant_id"?: string,"original_price"?: number | null,"price"?: number | null,"product_url"?: string,"published_at"?: string | null,"source"?: Database["public"]['Enums']["source_type"],"status"?: Database["public"]['Enums']["record_status"],"submitted_by"?: string | null,"title"?: string | null,"updated_at"?: string
+                    "availability"?: Database["public"]['Enums']["availability"],"brand_id"?: string | null,"canonical_url"?: string,"created_at"?: string,"currency_code"?: string | null,"description"?: string | null,"id"?: string,"is_featured"?: boolean,"last_verified_at"?: string | null,"merchant_id"?: string,"original_price"?: number | null,"price"?: number | null,"product_url"?: string,"published_at"?: string | null,"released_at"?: string | null,"search_text"?: string,"source"?: Database["public"]['Enums']["source_type"],"status"?: Database["public"]['Enums']["record_status"],"submitted_by"?: string | null,"title"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -567,15 +567,118 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "complete_onboarding":
+            "admin_list_staff":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "email": string,"granted_at": string,"role": Database["public"]['Enums']["app_role"],"user_id": string
+            }[]
+                           },
+"admin_overview":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"admin_save_brand":
+{ Args: { "p": Json }; Returns: string
+                           },
+"admin_save_category":
+{ Args: { "p": Json }; Returns: string
+                           },
+"admin_save_product":
+{ Args: { "p": Json }; Returns: string
+                           },
+"admin_set_role":
+{ Args: { "p_email": string,"p_grant": boolean,"p_role": Database["public"]['Enums']["app_role"] }; Returns: undefined
+                           },
+"complete_onboarding":
 { Args: { "p_brand_ids": (string)[],"p_category_ids": (string)[] }; Returns: undefined
-                           }
+                           },
+"home_feed":
+{ Args: { "p_at"?: string,"p_limit"?: number }; Returns: Database["public"]['CompositeTypes']["product_card"][]
+                          SetofOptions: {
+        from: "*"
+        to: "product_card"
+        isOneToOne: false
+        isSetofReturn: true
+      } },
+"list_brands":
+{ Args: { "p_category"?: string,"p_limit"?: number,"p_origin"?: string,"p_query"?: string }; Returns: Database["public"]['CompositeTypes']["brand_card"][]
+                          SetofOptions: {
+        from: "*"
+        to: "brand_card"
+        isOneToOne: false
+        isSetofReturn: true
+      } },
+"my_brands":
+{ Args: { "p_limit"?: number }; Returns: Database["public"]['CompositeTypes']["brand_card"][]
+                          SetofOptions: {
+        from: "*"
+        to: "brand_card"
+        isOneToOne: false
+        isSetofReturn: true
+      } },
+"my_collections":
+{ Args: { "p_id"?: string }; Returns: {
+              "covers": (string)[],"id": string,"item_count": number,"name": string
+            }[]
+                           },
+"my_saved":
+{ Args: { "p_brand"?: string,"p_category"?: string,"p_collection"?: string,"p_limit"?: number,"p_query"?: string,"p_sort"?: string }; Returns: Database["public"]['CompositeTypes']["product_card"][]
+                          SetofOptions: {
+        from: "*"
+        to: "product_card"
+        isOneToOne: false
+        isSetofReturn: true
+      } },
+"my_saved_facets":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "id": string,"item_count": number,"kind": string,"name": string,"name_ar": string
+            }[]
+                           },
+"popular_brands":
+{ Args: { "p_limit"?: number }; Returns: Database["public"]['CompositeTypes']["brand_card"][]
+                          SetofOptions: {
+        from: "*"
+        to: "brand_card"
+        isOneToOne: false
+        isSetofReturn: true
+      } },
+"popular_products":
+{ Args: { "p_limit"?: number }; Returns: Database["public"]['CompositeTypes']["product_card"][]
+                          SetofOptions: {
+        from: "*"
+        to: "product_card"
+        isOneToOne: false
+        isSetofReturn: true
+      } },
+"search_products":
+{ Args: { "p_brand"?: string,"p_category"?: string,"p_currency"?: string,"p_limit"?: number,"p_max_price"?: number,"p_min_price"?: number,"p_new_only"?: boolean,"p_origin"?: string,"p_query"?: string,"p_sort"?: string }; Returns: Database["public"]['CompositeTypes']["product_card"][]
+                          SetofOptions: {
+        from: "*"
+        to: "product_card"
+        isOneToOne: false
+        isSetofReturn: true
+      } },
+"shop_categories":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "cover": string,"id": string,"name_ar": string,"name_en": string,"slug": string
+            }[]
+                           },
+"suggested_brands":
+{ Args: { "p_limit"?: number }; Returns: Database["public"]['CompositeTypes']["brand_card"][]
+                          SetofOptions: {
+        from: "*"
+        to: "brand_card"
+        isOneToOne: false
+        isSetofReturn: true
+      } }
           }
           Enums: {
             "app_role": "moderator"|"admin","availability": "unknown"|"in_stock"|"out_of_stock","notification_type": "new_product"|"new_collection"|"price_change"|"unavailable"|"promotion","product_event_type": "view"|"outbound_click"|"share","record_status": "pending"|"published"|"rejected"|"archived","source_type": "user_submitted"|"merchant_feed"|"public_metadata"|"admin"|"merchant","submission_status": "received"|"extracted"|"partial"|"unsupported"|"failed","verification_status": "unverified"|"verified"
           }
           CompositeTypes: {
-            [_ in never]: never
+            "brand_card": {
+                        "id": string | null,"slug": string | null,"name": string | null,"name_ar": string | null,"logo_path": string | null,"origin_country_code": string | null,"verification": Database["public"]['Enums']["verification_status"] | null,"product_count": number | null,"covers": (string)[] | null,"is_followed": boolean | null
+                      },"product_card": {
+                        "id": string | null,"title": string | null,"image_url": string | null,"price": number | null,"original_price": number | null,"currency_code": string | null,"availability": Database["public"]['Enums']["availability"] | null,"last_verified_at": string | null,"is_new": boolean | null,"brand_id": string | null,"brand_slug": string | null,"brand_name": string | null,"brand_name_ar": string | null,"merchant_name": string | null,"is_listed": boolean | null,"is_saved": boolean | null
+                      }
           }
         }
 }

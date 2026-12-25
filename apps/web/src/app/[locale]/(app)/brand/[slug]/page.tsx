@@ -1,0 +1,96 @@
+import { ArrowUpRight, BadgeCheck } from "lucide-react";
+import type { Metadata } from "next";
+import { getLocale, getTranslations } from "next-intl/server";
+import { notFound } from "next/navigation";
+import { cache } from "react";
+import { SectionHeading } from "@/components/section-heading";
+import { ShowMore } from "@/components/show-more";
+import { BrandLogo } from "@/features/brands/brand-logo";
+import { FollowButton } from "@/features/brands/follow-button";
+import { getBrand, searchProducts } from "@/features/catalogue";
+import { ProductGrid } from "@/features/products/product-grid";
+import { Link } from "@/i18n/navigation";
+import { readCount, type RawQuery } from "@/lib/query";
+
+type Props = { params: Promise<{ slug: string }>; searchParams: Promise<RawQuery> };
+
+const loadBrand = cache(async (slug: string) => getBrand(await getLocale(), slug));
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const brand = await loadBrand((await params).slug);
+  return { title: brand?.name };
+}
+
+export default async function BrandPage({ params, searchParams }: Props) {
+  const [{ slug }, raw, locale, t] = await Promise.all([params, searchParams, getLocale(), getTranslations("brandPage")]);
+  const brand = await loadBrand(slug);
+  if (!brand) notFound();
+  const count = readCount(raw);
+  const [arrivals, products] = await Promise.all([
+    searchProducts(locale, { p_brand: slug, p_new_only: true, p_sort: "newest" }, 4),
+    searchProducts(locale, { p_brand: slug, p_sort: "newest" }, count),
+  ]);
+  // A single new item is already marked in the list below.
+  const showArrivals = arrivals.items.length > 1;
+
+  return (
+    <div className="page">
+      <header className="grid gap-6 pt-10 pb-12 sm:pt-16 md:grid-cols-[auto_1fr_auto] md:gap-10">
+        <BrandLogo brand={brand} className="size-24 text-4xl md:size-32 md:text-5xl" />
+        <div className="min-w-0 max-w-2xl">
+          <h1 className="display text-display [overflow-wrap:anywhere]"><bdi>{brand.name}</bdi></h1>
+          <p className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 text-text-muted">
+            {brand.isEgyptian && <span>{t("egyptian")}</span>}
+            {brand.isVerified ? (
+              <span className="inline-flex items-center gap-1.5"><BadgeCheck className="size-4 text-success" aria-hidden="true" />{t("verified")}</span>
+            ) : (
+              <span>{t("unverified")}</span>
+            )}
+            {brand.websiteUrl && (
+              <a
+                href={brand.websiteUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={t("website", { brand: brand.name })}
+                className="inline-flex min-h-11 items-center gap-0.5 underline decoration-line decoration-2 underline-offset-4 hover:text-text"
+              >
+                <bdi dir="ltr">{new URL(brand.websiteUrl).hostname.replace(/^www\./, "")}</bdi>
+                <ArrowUpRight className="size-4 rtl:-scale-x-100" aria-hidden="true" />
+              </a>
+            )}
+          </p>
+          {brand.description && (
+            <p lang={brand.description.lang} dir="auto" className="mt-4 text-lg whitespace-pre-line">{brand.description.text}</p>
+          )}
+          {brand.categories.length > 0 && (
+            <ul aria-label={t("categories")} className="mt-4 flex flex-wrap gap-x-5">
+              {brand.categories.map((category) => (
+                <li key={category.id}>
+                  <Link href={{ pathname: "/discover", query: { category: category.slug } }} className="inline-flex min-h-11 items-center font-semibold text-brand hover:underline hover:underline-offset-4">
+                    {category.name}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+        <div className="md:pt-3"><FollowButton brand={brand} /></div>
+      </header>
+      {showArrivals && (
+        <section className="mb-16">
+          <SectionHeading title={t("arrivals")} />
+          <ProductGrid products={arrivals.items} first />
+        </section>
+      )}
+      <section>
+        <SectionHeading title={t("products")} />
+        {products.items.length ? (
+          <ProductGrid products={products.items} first={!showArrivals} />
+        ) : (
+          <p className="border-t border-line py-8 text-text-muted">{t("noProducts")}</p>
+        )}
+        <ShowMore query={{}} shown={count} hasMore={products.hasMore} />
+      </section>
+    </div>
+  );
+}

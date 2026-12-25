@@ -1,39 +1,113 @@
 import "server-only";
-import type { Locale } from "next-intl";
+import type { Locale } from "@lamma/core/locales";
+import type { Database } from "@lamma/core/database";
+import { env } from "@/lib/env";
 import { createClient } from "@/lib/supabase/server";
 
-export type Category = { id: string; name: string };
-export type Brand = { id: string; name: string; websiteUrl: string | null; isEgyptian: boolean };
+type Tables = Database["public"]["Tables"];
+type Functions = Database["public"]["Functions"];
+type ProductRow = Database["public"]["CompositeTypes"]["product_card"];
+type BrandRow = Database["public"]["CompositeTypes"]["brand_card"];
 
-const brandColumns = "id, name, name_ar, website_url, origin_country_code" as const;
-type BrandRow = {
-  id: string;
-  name: string;
-  name_ar: string | null;
-  website_url: string | null;
-  origin_country_code: string | null;
+export type Category = { id: string; slug: string; name: string };
+export type Price = {
+  amount: number;
+  original: number | null;
+  currency: string;
+  checkedAt: string;
+  /** Checked too long ago to present as today's price. */
+  stale: boolean;
 };
-const toBrand = (row: BrandRow, locale: Locale): Brand => ({
-  id: row.id,
-  name: (locale === "ar" && row.name_ar) || row.name,
-  websiteUrl: row.website_url,
-  isEgyptian: row.origin_country_code === "EG",
-});
+export type Availability = Database["public"]["Enums"]["availability"];
+export type ProductSummary = {
+  id: string;
+  title: string;
+  imageUrl: string | null;
+  price: Price | null;
+  availability: Availability;
+  isNew: boolean;
+  brand: { slug: string; name: string } | null;
+  merchant: string;
+  isListed: boolean;
+  isSaved: boolean;
+};
+export type BrandSummary = {
+  id: string;
+  slug: string;
+  name: string;
+  logoUrl: string | null;
+  isEgyptian: boolean;
+  isVerified: boolean;
+  productCount: number;
+  covers: string[];
+  isFollowed: boolean;
+};
+export type Page<T> = { items: T[]; hasMore: boolean };
 
-function unwrap<T>(result: { data: T | null; error: { message: string } | null }, what: string): T {
+const staleAfterDays = 14;
+
+export function unwrap<T>(result: { data: T | null; error: { message: string } | null }, what: string): T {
   if (result.error || result.data === null) {
     throw new Error(`Could not load ${what}`, { cause: result.error });
   }
   return result.data;
 }
 
-export async function getInterestOptions(locale: Locale): Promise<Category[]> {
+const localName = (row: { name: string | null; name_ar: string | null }, locale: Locale): string =>
+  (locale === "ar" && row.name_ar) || (row.name ?? "");
+
+export const brandLogoUrl = (path: string | null): string | null =>
+  path && `${env.supabaseUrl}/storage/v1/object/public/brand-logos/${path}`;
+
+export function toPrice(row: Pick<ProductRow, "price" | "original_price" | "currency_code" | "last_verified_at">): Price | null {
+  if (row.price === null || !row.currency_code || !row.last_verified_at) return null;
+  return {
+    amount: row.price,
+    original: row.original_price,
+    currency: row.currency_code,
+    checkedAt: row.last_verified_at,
+    stale: Date.now() - Date.parse(row.last_verified_at) > staleAfterDays * 86_400_000,
+  };
+}
+
+const toProduct = (row: ProductRow, locale: Locale): ProductSummary => ({
+  id: row.id!,
+  title: row.title ?? "",
+  imageUrl: row.image_url,
+  price: toPrice(row),
+  availability: row.availability ?? "unknown",
+  isNew: row.is_new ?? false,
+  brand: row.brand_slug ? { slug: row.brand_slug, name: localName({ name: row.brand_name, name_ar: row.brand_name_ar }, locale) } : null,
+  merchant: row.merchant_name ?? "",
+  isListed: row.is_listed ?? true,
+  isSaved: row.is_saved ?? false,
+});
+
+const toBrand = (row: BrandRow, locale: Locale): BrandSummary => ({
+  id: row.id!,
+  slug: row.slug!,
+  name: localName(row, locale),
+  logoUrl: brandLogoUrl(row.logo_path),
+  isEgyptian: row.origin_country_code === "EG",
+  isVerified: row.verification === "verified",
+  productCount: row.product_count ?? 0,
+  covers: row.covers ?? [],
+  isFollowed: row.is_followed ?? false,
+});
+
+/** Lists ask for one item more than they show, to know whether there is more. */
+function toPage<Row, Item>(rows: Row[], count: number, map: (row: Row) => Item): Page<Item> {
+  return { items: rows.slice(0, count).map(map), hasMore: rows.length > count };
+}
+
+// Categories and interests
+
+export async function getCategories(locale: Locale, interestsOnly = false): Promise<Category[]> {
   const supabase = await createClient();
-  const rows = unwrap(
-    await supabase.from("product_categories").select("id, name_en, name_ar").eq("is_interest", true).order("sort_order"),
-    "categories",
-  );
-  return rows.map((row) => ({ id: row.id, name: locale === "ar" ? row.name_ar : row.name_en }));
+  let query = supabase.from("product_categories").select("id, slug, name_en, name_ar").order("sort_order").order("slug");
+  if (interestsOnly) query = query.eq("is_interest", true);
+  const rows = unwrap(await query, "categories");
+  return rows.map((row) => ({ id: row.id, slug: row.slug, name: locale === "ar" ? row.name_ar : row.name_en }));
 }
 
 export async function getInterestIds(): Promise<string[]> {
@@ -42,35 +116,188 @@ export async function getInterestIds(): Promise<string[]> {
   return rows.map((row) => row.category_id);
 }
 
-/** Published brands, featured first. Paging arrives with search in Phase 2. */
-export async function getBrands(locale: Locale, limit = 60): Promise<Brand[]> {
+export async function getShopCategories(locale: Locale): Promise<(Category & { cover: string | null })[]> {
   const supabase = await createClient();
-  const rows = unwrap(
-    await supabase
-      .from("brands")
-      .select(brandColumns)
-      .eq("status", "published")
-      .order("is_featured", { ascending: false })
-      .order("name")
-      .limit(limit),
-    "brands",
-  );
+  const rows = unwrap(await supabase.rpc("shop_categories"), "categories");
+  return rows.map((row) => ({ id: row.id, slug: row.slug, name: locale === "ar" ? row.name_ar : row.name_en, cover: row.cover }));
+}
+
+// Products
+
+export async function getHomeFeed(locale: Locale, at: string, count: number): Promise<Page<ProductSummary>> {
+  const supabase = await createClient();
+  const rows = unwrap(await supabase.rpc("home_feed", { p_at: at, p_limit: count + 1 }), "the feed");
+  return toPage(rows, count, (row) => toProduct(row, locale));
+}
+
+export type ProductSearch = Omit<Functions["search_products"]["Args"], "p_limit">;
+
+export async function searchProducts(locale: Locale, search: ProductSearch, count: number): Promise<Page<ProductSummary>> {
+  const supabase = await createClient();
+  const rows = unwrap(await supabase.rpc("search_products", { ...search, p_limit: count + 1 }), "products");
+  return toPage(rows, count, (row) => toProduct(row, locale));
+}
+
+export async function getPopularProducts(locale: Locale, limit = 8): Promise<ProductSummary[]> {
+  const supabase = await createClient();
+  const rows = unwrap(await supabase.rpc("popular_products", { p_limit: limit }), "popular products");
+  return rows.map((row) => toProduct(row, locale));
+}
+
+export type ProductDetails = Omit<ProductSummary, "imageUrl"> & {
+  images: string[];
+  description: string | null;
+  url: string;
+  store: string;
+  categories: Category[];
+};
+
+export async function getProduct(locale: Locale, id: string): Promise<ProductDetails | null> {
+  const supabase = await createClient();
+  // Row-level security decides whether this shopper may see the product.
+  const [product, saved] = await Promise.all([
+    supabase
+      .from("products")
+      .select(
+        `id, title, description, product_url, price, original_price, currency_code, availability, last_verified_at,
+         released_at, status, merchants!inner(name), brands(slug, name, name_ar, status),
+         product_images(url, position), product_category_links(product_categories!inner(id, slug, name_en, name_ar))`,
+      )
+      .eq("id", id)
+      .order("position", { referencedTable: "product_images" })
+      .maybeSingle(),
+    supabase.from("saved_products").select("product_id").eq("product_id", id).maybeSingle(),
+  ]);
+  if (product.error || saved.error) throw new Error("Could not load the product", { cause: product.error ?? saved.error });
+  const row = product.data;
+  if (!row) return null;
+  const released = row.released_at ? Date.now() - Date.parse(row.released_at) : -1;
+  return {
+    id: row.id,
+    title: row.title ?? "",
+    images: row.product_images.map((image) => image.url),
+    description: row.description,
+    price: toPrice(row),
+    availability: row.availability,
+    isNew: released >= 0 && released <= 30 * 86_400_000,
+    brand: row.brands?.status === "published" ? { slug: row.brands.slug, name: localName(row.brands, locale) } : null,
+    merchant: row.merchants.name,
+    isListed: row.status === "published" || row.status === "pending",
+    isSaved: saved.data !== null,
+    url: row.product_url,
+    store: new URL(row.product_url).hostname.replace(/^www\./, ""),
+    categories: row.product_category_links.map(({ product_categories: category }) => ({
+      id: category.id,
+      slug: category.slug,
+      name: locale === "ar" ? category.name_ar : category.name_en,
+    })),
+  };
+}
+
+// Brands
+
+export type BrandSearch = Omit<Functions["list_brands"]["Args"], "p_limit">;
+
+export async function listBrands(locale: Locale, search: BrandSearch, count: number): Promise<Page<BrandSummary>> {
+  const supabase = await createClient();
+  const rows = unwrap(await supabase.rpc("list_brands", { ...search, p_limit: count + 1 }), "brands");
+  return toPage(rows, count, (row) => toBrand(row, locale));
+}
+
+export async function getMyBrands(locale: Locale, count: number): Promise<Page<BrandSummary>> {
+  const supabase = await createClient();
+  const rows = unwrap(await supabase.rpc("my_brands", { p_limit: count + 1 }), "followed brands");
+  return toPage(rows, count, (row) => toBrand(row, locale));
+}
+
+export async function countFollowedBrands(): Promise<number> {
+  const supabase = await createClient();
+  const { count, error } = await supabase.from("user_followed_brands").select("brand_id", { count: "exact", head: true });
+  if (error) throw new Error("Could not count followed brands", { cause: error });
+  return count ?? 0;
+}
+
+export async function getSuggestedBrands(locale: Locale, limit = 3): Promise<BrandSummary[]> {
+  const supabase = await createClient();
+  const rows = unwrap(await supabase.rpc("suggested_brands", { p_limit: limit }), "suggested brands");
   return rows.map((row) => toBrand(row, locale));
 }
 
-export async function getFollowedBrandIds(): Promise<Set<string>> {
+export async function getPopularBrands(locale: Locale, limit = 3): Promise<BrandSummary[]> {
   const supabase = await createClient();
-  const rows = unwrap(await supabase.from("user_followed_brands").select("brand_id"), "followed brands");
-  return new Set(rows.map((row) => row.brand_id));
+  const rows = unwrap(await supabase.rpc("popular_brands", { p_limit: limit }), "popular brands");
+  return rows.map((row) => toBrand(row, locale));
 }
 
-export async function getFollowedBrands(locale: Locale, limit = 200): Promise<{ brands: Brand[]; total: number }> {
+export type BrandDetails = Omit<BrandSummary, "covers" | "productCount"> & {
+  description: { text: string; lang: Locale } | null;
+  websiteUrl: string | null;
+  categories: Category[];
+};
+
+const brandColumns =
+  "id, slug, name, name_ar, description_en, description_ar, website_url, logo_path, origin_country_code, verification" as const;
+
+export async function getBrand(locale: Locale, slug: string): Promise<BrandDetails | null> {
   const supabase = await createClient();
-  const result = await supabase
-    .from("user_followed_brands")
-    .select(`created_at, brands!inner(${brandColumns})`, { count: "exact" })
-    .order("created_at", { ascending: false })
-    .limit(limit);
-  const rows = unwrap(result, "followed brands");
-  return { brands: rows.map((row) => toBrand(row.brands, locale)), total: result.count ?? rows.length };
+  const { data: row, error } = await supabase
+    .from("brands")
+    .select(`${brandColumns}, brand_categories(product_categories!inner(id, slug, name_en, name_ar))`)
+    .eq("slug", slug)
+    .eq("status", "published" satisfies Tables["brands"]["Row"]["status"])
+    .maybeSingle();
+  if (error) throw new Error("Could not load the brand", { cause: error });
+  if (!row) return null;
+  const follow = await supabase.from("user_followed_brands").select("brand_id").eq("brand_id", row.id).maybeSingle();
+  if (follow.error) throw new Error("Could not load the brand", { cause: follow.error });
+  // Show the other language rather than nothing, marked as such.
+  const other: Locale = locale === "ar" ? "en" : "ar";
+  const texts: Record<Locale, string | null> = { ar: row.description_ar, en: row.description_en };
+  const lang = texts[locale] ? locale : other;
+  return {
+    id: row.id,
+    slug: row.slug,
+    name: localName(row, locale),
+    logoUrl: brandLogoUrl(row.logo_path),
+    isEgyptian: row.origin_country_code === "EG",
+    isVerified: row.verification === "verified",
+    isFollowed: follow.data !== null,
+    description: texts[lang] ? { text: texts[lang], lang } : null,
+    websiteUrl: row.website_url,
+    categories: row.brand_categories.map(({ product_categories: category }) => ({
+      id: category.id,
+      slug: category.slug,
+      name: locale === "ar" ? category.name_ar : category.name_en,
+    })),
+  };
+}
+
+// Saved products and collections
+
+export async function getSaved(
+  locale: Locale,
+  search: Omit<Functions["my_saved"]["Args"], "p_limit">,
+  count: number,
+): Promise<Page<ProductSummary>> {
+  const supabase = await createClient();
+  const rows = unwrap(await supabase.rpc("my_saved", { ...search, p_limit: count + 1 }), "saved products");
+  return toPage(rows, count, (row) => toProduct(row, locale));
+}
+
+export type Option = { value: string; label: string };
+
+export async function getSavedFilters(locale: Locale): Promise<{ brands: Option[]; categories: Option[] }> {
+  const supabase = await createClient();
+  const rows = unwrap(await supabase.rpc("my_saved_facets"), "saved filters");
+  const pick = (kind: string) =>
+    rows.filter((row) => row.kind === kind).map((row) => ({ value: row.id, label: localName(row, locale) }));
+  return { brands: pick("brand"), categories: pick("category") };
+}
+
+export type Collection = { id: string; name: string; count: number; covers: string[] };
+
+export async function getCollections(id?: string): Promise<Collection[]> {
+  const supabase = await createClient();
+  const rows = unwrap(await supabase.rpc("my_collections", id ? { p_id: id } : {}), "collections");
+  return rows.map((row) => ({ id: row.id, name: row.name, count: row.item_count, covers: row.covers }));
 }
