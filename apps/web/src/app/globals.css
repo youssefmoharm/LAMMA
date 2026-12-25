@@ -1,0 +1,142 @@
+@import "tailwindcss";
+
+/* Raw palette. Components use the semantic names below, never these. */
+:root {
+  --forest: #183c35;
+  --lime: #d8f36a;
+  --ivory: #f7f5ef;
+  --ink: #242824;
+  --sage: #d9dfd5;
+}
+
+@theme inline {
+  --color-*: initial;
+  --color-background: var(--color-bg);
+  --color-surface: var(--color-surface-base);
+  --color-surface-muted: var(--color-surface-quiet);
+  --color-brand: var(--color-brand-primary);
+  --color-brand-hover: var(--color-brand-primary-hover);
+  --color-on-brand: var(--color-brand-foreground);
+  --color-accent: var(--color-brand-accent);
+  --color-text: var(--color-text-primary);
+  --color-text-muted: var(--color-text-secondary);
+  --color-line: var(--color-border);
+  --color-control: var(--color-border-control);
+  --color-danger: var(--color-status-danger);
+  --color-success: var(--color-status-success);
+
+  --font-sans: var(--type-body);
+  --font-display: var(--type-display);
+
+  --radius-*: initial;
+  --radius-sm: 0.25rem;
+  --radius-md: 0.5rem;
+  --radius-full: 999px;
+
+  --text-display: clamp(2.375rem, 1.35rem + 4.4vw, 4.5rem);
+  --text-title: clamp(1.75rem, 1.45rem + 1.3vw, 2.5rem);
+  --text-section: 1.25rem;
+}
+
+:root {
+  --color-bg: var(--ivory);
+  --color-surface-base: #fffefb;
+  --color-surface-quiet: color-mix(in srgb, var(--sage) 45%, var(--ivory));
+  --color-brand-primary: var(--forest);
+  --color-brand-primary-hover: #21504a;
+  --color-brand-foreground: var(--ivory);
+  --color-brand-accent: var(--lime);
+  --color-text-primary: var(--ink);
+  --color-text-secondary: #596159;
+  --color-border: var(--sage);
+  /* Control outlines need 3:1 against ivory, which Sage Mist does not reach. */
+  --color-border-control: #7f8a80;
+  --color-focus: var(--forest);
+  --color-status-success: #2b6a4d;
+  --color-status-warning: #7a5a12;
+  --color-status-danger: #9b2f22;
+
+  --type-body: var(--font-manrope), system-ui, sans-serif;
+  --type-display: var(--font-sora), var(--font-manrope), system-ui, sans-serif;
+  --leading-display: 1.06;
+  --tracking-display: -0.035em;
+
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+/* Arabic uses one family throughout, with taller lines and no tracking:
+   letter-spacing breaks the joins between Arabic letters. */
+:lang(ar) {
+  --type-body: var(--font-plex-arabic), system-ui, sans-serif;
+  --type-display: var(--font-plex-arabic), system-ui, sans-serif;
+  --leading-display: 1.32;
+  --tracking-display: 0;
+}
+:lang(en) {
+  --type-body: var(--font-manrope), system-ui, sans-serif;
+  --type-display: var(--font-sora), var(--font-manrope), system-ui, sans-serif;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-padding-block: 5rem;
+  }
+  body {
+    background: var(--color-background);
+    color: var(--color-text);
+    font-family: var(--font-sans);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  [lang] { font-family: var(--type-body); }
+  h1, h2, h3 { text-wrap: balance; }
+  p { text-wrap: pretty; }
+  button, summary, label:has(input), [type="submit"] { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 3px;
+  }
+  ::selection {
+    background: var(--lime);
+    color: var(--forest);
+  }
+}
+
+@utility display {
+  font-family: var(--font-display);
+  font-weight: 600;
+  line-height: var(--leading-display);
+  letter-spacing: var(--tracking-display);
+}
+
+@utility on-dark {
+  --color-focus: var(--lime);
+}
+
+@utility page {
+  width: 100%;
+  max-width: 84rem;
+  margin-inline: auto;
+  padding-inline: clamp(1.25rem, 4vw, 3rem);
+}
+
+/* The star is LAMMA's one gesture: it lights when something becomes yours. */
+@keyframes star-in {
+  from { transform: scale(0.2) rotate(-45deg); }
+}
+@keyframes rise-in {
+  from { opacity: 0; transform: translateY(8px); }
+}
+@utility animate-star { animation: star-in 260ms var(--ease-out); }
+@utility animate-rise { animation: rise-in 320ms var(--ease-out) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
+}
