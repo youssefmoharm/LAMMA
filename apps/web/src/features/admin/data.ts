@@ -26,7 +26,7 @@ export async function requireStaff(role?: Role): Promise<void> {
 
 export type Overview = Record<
   | "accounts" | "new_accounts" | "saves" | "store_visits" | "brands" | "pending_brands"
-  | "products" | "pending_products" | "stale_products",
+  | "products" | "pending_products" | "stale_products" | "open_reports" | "links_added" | "failed_links",
   number
 >;
 
@@ -39,6 +39,9 @@ type ListQuery = { q?: string; status?: string };
 const isStatus = (value: string | undefined): value is Status => statuses.includes(value as Status);
 /** Escapes what LIKE would read as a wildcard. */
 const like = (value: string) => `%${value.replace(/[\\%_]/g, "\\$&")}%`;
+
+/** A value inside an `or` filter, where commas and brackets would otherwise end it. */
+const quoted = (value: string) => `"${value.replace(/["\\]/g, "\\$&")}"`;
 
 export async function getAdminBrands({ q, status }: ListQuery) {
   const supabase = await createClient();
@@ -56,10 +59,10 @@ export async function getAdminProducts({ q, status }: ListQuery) {
   const supabase = await createClient();
   let query = supabase
     .from("products")
-    .select("id, title, price, original_price, currency_code, availability, last_verified_at, status, brands(name)")
+    .select("id, title, canonical_url, price, original_price, currency_code, availability, last_verified_at, status, brands(name)")
     .order("updated_at", { ascending: false })
     .limit(rowLimit);
-  if (q) query = query.ilike("title", like(q));
+  if (q) query = query.or(`title.ilike.${quoted(like(q))},canonical_url.ilike.${quoted(like(q))}`);
   if (isStatus(status)) query = query.eq("status", status);
   if (status === "stale") {
     query = query
@@ -98,6 +101,33 @@ export async function getAdminProduct(id: string) {
     .maybeSingle();
   if (error) throw new Error("Could not load the product", { cause: error });
   return data;
+}
+
+/** What a shopper sent with a link nobody has described yet. A starting point for staff, not a fact. */
+export async function getSuggestion(productId: string) {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("product_sources")
+    .select("payload")
+    .eq("product_id", productId)
+    .order("retrieved_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) throw new Error("Could not load what was sent", { cause: error });
+  return (data?.payload ?? {}) as {
+    title?: string; description?: string | null; price?: number; currency_code?: string;
+    brand_id?: string; brand_name?: string; category_id?: string; images?: string[]; image_url?: string;
+  };
+}
+
+export async function getReports() {
+  const supabase = await createClient();
+  return unwrap(await supabase.rpc("admin_reports"), "reports");
+}
+
+export async function getFailedLinks() {
+  const supabase = await createClient();
+  return unwrap(await supabase.rpc("admin_failed_links"), "links");
 }
 
 export async function getBrandOptions() {

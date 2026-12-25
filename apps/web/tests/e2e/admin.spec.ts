@@ -84,7 +84,7 @@ test("the last administrator cannot be removed", async ({ page }) => {
 test("admin pages are accessible and fit the screen", async ({ page }) => {
   test.slow();
   for (const locale of ["en", "ar"]) {
-    for (const path of ["", "/brands", "/brands/new", "/products", "/products/new", "/categories", "/staff"]) {
+    for (const path of ["", "/brands", "/brands/new", "/products", "/products/new", "/categories", "/reports", "/links", "/staff"]) {
       await page.goto(`/${locale}/admin${path}`);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);

@@ -25,5 +25,6 @@ export async function saveChoices(_: FormState, form: FormData): Promise<FormSta
     console.error("Onboarding failed", { code: error.code });
     return { status: "error", formError: "generic" };
   }
-  return redirect({ href: form.get("return") === "settings" ? "/settings" : "/home", locale: await getLocale() });
+  if (form.get("return") === "settings") return redirect({ href: "/settings", locale: await getLocale() });
+  return { status: "success" };
 }

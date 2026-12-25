@@ -3,12 +3,14 @@ import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { cache } from "react";
+import { Notice } from "@/components/notice";
 import { SectionHeading } from "@/components/section-heading";
 import { ShowMore } from "@/components/show-more";
 import { BrandLogo } from "@/features/brands/brand-logo";
 import { FollowButton } from "@/features/brands/follow-button";
 import { getBrand, searchProducts } from "@/features/catalogue";
 import { ProductGrid } from "@/features/products/product-grid";
+import { ReportButton } from "@/features/reports/report-button";
 import { Link } from "@/i18n/navigation";
 import { readCount, type RawQuery } from "@/lib/query";
 
@@ -35,6 +37,7 @@ export default async function BrandPage({ params, searchParams }: Props) {
 
   return (
     <div className="page">
+      {raw.from === "known" && <div className="pt-6"><Notice tone="success">{t("known")}</Notice></div>}
       <header className="grid gap-6 pt-10 pb-12 sm:pt-16 md:grid-cols-[auto_1fr_auto] md:gap-10">
         <BrandLogo brand={brand} className="size-24 text-4xl md:size-32 md:text-5xl" />
         <div className="min-w-0 max-w-2xl">
@@ -91,6 +94,7 @@ export default async function BrandPage({ params, searchParams }: Props) {
         )}
         <ShowMore query={{}} shown={count} hasMore={products.hasMore} />
       </section>
+      <div className="mt-14"><ReportButton kind="brand" id={brand.id} /></div>
     </div>
   );
 }

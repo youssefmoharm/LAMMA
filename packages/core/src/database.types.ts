@@ -429,17 +429,23 @@ isOneToOne: false
                   ]
                 },"saved_products": {
                   Row: {
-                    "created_at": string,"custom_brand_name": string | null,"custom_category_id": string | null,"custom_currency_code": string | null,"custom_image_url": string | null,"custom_price": number | null,"custom_title": string | null,"note": string | null,"product_id": string,"updated_at": string,"user_id": string
+                    "created_at": string,"custom_brand_id": string | null,"custom_brand_name": string | null,"custom_category_id": string | null,"custom_currency_code": string | null,"custom_description": string | null,"custom_image_url": string | null,"custom_price": number | null,"custom_price_at": string | null,"custom_title": string | null,"custom_url": string | null,"note": string | null,"product_id": string,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"custom_brand_name"?: string | null,"custom_category_id"?: string | null,"custom_currency_code"?: string | null,"custom_image_url"?: string | null,"custom_price"?: number | null,"custom_title"?: string | null,"note"?: string | null,"product_id": string,"updated_at"?: string,"user_id": string
+                    "created_at"?: string,"custom_brand_id"?: string | null,"custom_brand_name"?: string | null,"custom_category_id"?: string | null,"custom_currency_code"?: string | null,"custom_description"?: string | null,"custom_image_url"?: string | null,"custom_price"?: number | null,"custom_price_at"?: string | null,"custom_title"?: string | null,"custom_url"?: string | null,"note"?: string | null,"product_id": string,"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "created_at"?: string,"custom_brand_name"?: string | null,"custom_category_id"?: string | null,"custom_currency_code"?: string | null,"custom_image_url"?: string | null,"custom_price"?: number | null,"custom_title"?: string | null,"note"?: string | null,"product_id"?: string,"updated_at"?: string,"user_id"?: string
+                    "created_at"?: string,"custom_brand_id"?: string | null,"custom_brand_name"?: string | null,"custom_category_id"?: string | null,"custom_currency_code"?: string | null,"custom_description"?: string | null,"custom_image_url"?: string | null,"custom_price"?: number | null,"custom_price_at"?: string | null,"custom_title"?: string | null,"custom_url"?: string | null,"note"?: string | null,"product_id"?: string,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
+      foreignKeyName: "saved_products_custom_brand_id_fkey"
+      columns: ["custom_brand_id"]
+isOneToOne: false
+      referencedRelation: "brands"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "saved_products_custom_category_id_fkey"
       columns: ["custom_category_id"]
 isOneToOne: false
@@ -455,14 +461,14 @@ isOneToOne: false
                   ]
                 },"url_submissions": {
                   Row: {
-                    "channel": string,"created_at": string,"failure_reason": string | null,"id": string,"product_id": string | null,"status": Database["public"]['Enums']["submission_status"],"submitted_url": string,"user_id": string
+                    "canonical_url": string | null,"channel": string,"created_at": string,"details": Json | null,"details_at": string | null,"domain": string,"extracted": Json | null,"failure_reason": string | null,"final_url": string | null,"id": string,"kind": string,"product_id": string | null,"status": Database["public"]['Enums']["submission_status"],"submitted_url": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "channel": string,"created_at"?: string,"failure_reason"?: string | null,"id"?: string,"product_id"?: string | null,"status"?: Database["public"]['Enums']["submission_status"],"submitted_url": string,"user_id": string
+                    "canonical_url"?: string | null,"channel": string,"created_at"?: string,"details"?: Json | null,"details_at"?: string | null,"domain"?: string,"extracted"?: Json | null,"failure_reason"?: string | null,"final_url"?: string | null,"id"?: string,"kind"?: string,"product_id"?: string | null,"status"?: Database["public"]['Enums']["submission_status"],"submitted_url": string,"user_id": string
                   }
                   Update: {
-                    "channel"?: string,"created_at"?: string,"failure_reason"?: string | null,"id"?: string,"product_id"?: string | null,"status"?: Database["public"]['Enums']["submission_status"],"submitted_url"?: string,"user_id"?: string
+                    "canonical_url"?: string | null,"channel"?: string,"created_at"?: string,"details"?: Json | null,"details_at"?: string | null,"domain"?: string,"extracted"?: Json | null,"failure_reason"?: string | null,"final_url"?: string | null,"id"?: string,"kind"?: string,"product_id"?: string | null,"status"?: Database["public"]['Enums']["submission_status"],"submitted_url"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -567,13 +573,29 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "admin_list_staff":
+            "add_submission_photo":
+{ Args: { "p_id": string,"p_url": string }; Returns: number
+                           },
+"admin_failed_links":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "attempts": number,"domain": string,"last_at": string,"reason": string
+            }[]
+                           },
+"admin_list_staff":
 { Args: Record<PropertyKey, never>; Returns: {
               "email": string,"granted_at": string,"role": Database["public"]['Enums']["app_role"],"user_id": string
             }[]
                            },
 "admin_overview":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"admin_reports":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "created_at": string,"details": string,"id": string,"kind": string,"reason": string,"target_id": string,"target_name": string
+            }[]
+                           },
+"admin_resolve_report":
+{ Args: { "p_id": string }; Returns: undefined
                            },
 "admin_save_brand":
 { Args: { "p": Json }; Returns: string
@@ -587,8 +609,19 @@ isOneToOne: false
 "admin_set_role":
 { Args: { "p_email": string,"p_grant": boolean,"p_role": Database["public"]['Enums']["app_role"] }; Returns: undefined
                            },
+"begin_submission":
+{ Args: { "p_canonical": string,"p_channel": string,"p_kind": string,"p_url": string }; Returns: string
+                           },
 "complete_onboarding":
 { Args: { "p_brand_ids": (string)[],"p_category_ids": (string)[] }; Returns: undefined
+                           },
+"find_brand":
+{ Args: { "p_domain": string }; Returns: {
+              "id": string,"name": string,"slug": string,"status": Database["public"]['Enums']["record_status"]
+            }[]
+                           },
+"finish_submission":
+{ Args: { "p_canonical"?: string,"p_extracted": Json,"p_final"?: string,"p_id": string,"p_reason": string,"p_status": Database["public"]['Enums']["submission_status"] }; Returns: undefined
                            },
 "home_feed":
 { Args: { "p_at"?: string,"p_limit"?: number }; Returns: Database["public"]['CompositeTypes']["product_card"][]
@@ -617,6 +650,11 @@ isOneToOne: false
 "my_collections":
 { Args: { "p_id"?: string }; Returns: {
               "covers": (string)[],"id": string,"item_count": number,"name": string
+            }[]
+                           },
+"my_pending_brands":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "domain": string,"id": string,"name": string
             }[]
                            },
 "my_saved":
@@ -648,6 +686,9 @@ isOneToOne: false
         isOneToOne: false
         isSetofReturn: true
       } },
+"save_submission":
+{ Args: { "p": Json,"p_id": string }; Returns: string
+                           },
 "search_products":
 { Args: { "p_brand"?: string,"p_category"?: string,"p_currency"?: string,"p_limit"?: number,"p_max_price"?: number,"p_min_price"?: number,"p_new_only"?: boolean,"p_origin"?: string,"p_query"?: string,"p_sort"?: string }; Returns: Database["public"]['CompositeTypes']["product_card"][]
                           SetofOptions: {
@@ -660,6 +701,9 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: {
               "cover": string,"id": string,"name_ar": string,"name_en": string,"slug": string
             }[]
+                           },
+"submit_brand":
+{ Args: { "p_id": string,"p_name": string }; Returns: Database["public"]['Enums']["record_status"]
                            },
 "suggested_brands":
 { Args: { "p_limit"?: number }; Returns: Database["public"]['CompositeTypes']["brand_card"][]
@@ -677,7 +721,7 @@ isOneToOne: false
             "brand_card": {
                         "id": string | null,"slug": string | null,"name": string | null,"name_ar": string | null,"logo_path": string | null,"origin_country_code": string | null,"verification": Database["public"]['Enums']["verification_status"] | null,"product_count": number | null,"covers": (string)[] | null,"is_followed": boolean | null
                       },"product_card": {
-                        "id": string | null,"title": string | null,"image_url": string | null,"price": number | null,"original_price": number | null,"currency_code": string | null,"availability": Database["public"]['Enums']["availability"] | null,"last_verified_at": string | null,"is_new": boolean | null,"brand_id": string | null,"brand_slug": string | null,"brand_name": string | null,"brand_name_ar": string | null,"merchant_name": string | null,"is_listed": boolean | null,"is_saved": boolean | null
+                        "id": string | null,"title": string | null,"photo": string | null,"price": number | null,"original_price": number | null,"currency_code": string | null,"availability": Database["public"]['Enums']["availability"] | null,"last_verified_at": string | null,"is_new": boolean | null,"brand_id": string | null,"brand_slug": string | null,"brand_name": string | null,"brand_name_ar": string | null,"merchant_name": string | null,"is_listed": boolean | null,"is_saved": boolean | null,"is_personal": boolean | null
                       }
           }
         }

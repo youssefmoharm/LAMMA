@@ -3,21 +3,31 @@
 import { ImageOff } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
+import { photoWidths } from "@/lib/photo-widths";
 
+type Props = {
+  photo: string | null;
+  /** How wide it is shown, as in the img attribute. */
+  sizes?: string;
+  alt?: string;
+  eager?: boolean;
+  compact?: boolean;
+  dimmed?: boolean;
+};
 type Shape = "loading" | "tall" | "wide" | "failed";
 
 /**
  * A merchant's own photo inside a frame of fixed shape. Tall photos fill the
  * frame; square and wide ones are shown whole, so a shoe never loses its toe.
- * Photos load straight from the merchant, which is why there is no resizing yet.
+ * `photo` is a key for LAMMA's /photo address, which fetches, checks and resizes it.
  */
-export function ProductImage({ url, alt = "", eager = false, compact = false, dimmed = false }: { url: string | null; alt?: string; eager?: boolean; compact?: boolean; dimmed?: boolean }) {
+export function ProductImage({ photo, sizes = "(min-width: 64rem) 25vw, 50vw", alt = "", eager = false, compact = false, dimmed = false }: Props) {
   const t = useTranslations("products");
   const [shape, setShape] = useState<Shape>("loading");
   const settle = (image: HTMLImageElement) =>
     setShape(image.naturalWidth === 0 ? "failed" : image.naturalWidth / image.naturalHeight > 0.92 ? "wide" : "tall");
 
-  if (!url || shape === "failed") {
+  if (!photo || shape === "failed") {
     return (
       <span className="grid size-full place-content-center justify-items-center gap-2 bg-surface-muted p-2 text-center text-sm text-text-muted">
         <ImageOff className="size-6" strokeWidth={1.5} aria-hidden="true" />
@@ -26,18 +36,19 @@ export function ProductImage({ url, alt = "", eager = false, compact = false, di
     );
   }
   return (
-    // eslint-disable-next-line @next/next/no-img-element -- see above
+    // eslint-disable-next-line @next/next/no-img-element -- next/image would resize it a second time
     <img
       // An image can finish, or fail, before this component wakes up.
       ref={(image) => {
         if (image?.complete && shape === "loading") settle(image);
       }}
-      src={url}
+      sizes={sizes}
+      srcSet={photoWidths.map((width) => `/photo/${photo}?w=${width} ${width}w`).join(", ")}
+      src={`/photo/${photo}?w=800`}
       alt={alt}
       loading={eager ? "eager" : "lazy"}
       fetchPriority={eager ? "high" : undefined}
       decoding="async"
-      referrerPolicy="no-referrer"
       onLoad={(event) => settle(event.currentTarget)}
       onError={() => setShape("failed")}
       className={`size-full bg-surface-muted ${shape === "wide" ? "object-contain" : "object-cover"} ${dimmed ? "opacity-60" : ""}`}

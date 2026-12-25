@@ -35,13 +35,14 @@ export default async function BrandDirectoryPage({ searchParams }: { searchParam
 
   return (
     <div className="page">
-      <PageHeader title={t("title")} intro={t("intro")} />
+      <PageHeader title={t("title")} intro={t("intro")}><ButtonLink href="/add/brand" variant="quiet">{t("add")}</ButtonLink></PageHeader>
       <FilterBar placeholder={t("placeholder")} query={query} filters={filters} applied={applied} />
       {brands.items.length ? (
         <BrandGrid brands={brands.items} />
       ) : (
         <EmptyState title={t(searching ? "noResultsTitle" : "emptyTitle")} text={t(searching ? "noResultsText" : "emptyText")}>
-          {searching && <ButtonLink href="/discover/brands">{t("clear")}</ButtonLink>}
+          <ButtonLink href="/add/brand">{t("add")}</ButtonLink>
+          {searching && <ButtonLink href="/discover/brands" variant="quiet">{t("clear")}</ButtonLink>}
         </EmptyState>
       )}
       <ShowMore query={query} shown={count} hasMore={brands.hasMore} />

@@ -1,4 +1,4 @@
-import { canonicalUrl, parsePublicUrl, siteDomain, slugify } from "@lamma/core/urls";
+import { canonicalUrl, findLink, parsePublicUrl, siteDomain, slugify } from "@lamma/core/urls";
 import { brandSchema, fieldErrors, productSchema } from "@lamma/core/validation";
 import { describe, expect, it } from "vitest";
 import { formatDate, formatPrice } from "@/lib/format";
@@ -41,7 +41,7 @@ describe("staff forms", () => {
   it("reads a product", () => {
     expect(productSchema.parse(product)).toMatchObject({
       price: 1250.5, originalPrice: null, currency: "EGP", description: null, brandId: null, releasedOn: null,
-      productUrl: product.url, canonicalUrl: "https://www.shop.com/p/1", merchantDomain: "shop.com", images: ["https://a.com/1.jpg"],
+      productUrl: product.url, canonicalUrl: "https://shop.com/p/1", merchantDomain: "shop.com", images: ["https://a.com/1.jpg"],
     });
   });
   it.each([
@@ -81,4 +81,12 @@ describe("list addresses", () => {
     expect(["12", "1e9", "-1", "", undefined].map(readAmount)).toEqual([12, undefined, undefined, undefined, undefined]);
     expect(without({ a: "1", b: "2" }, "a")).toEqual({ b: "2" });
   });
+});
+
+it("finds the link in what people paste and share", () => {
+  expect(findLink("Look at this: https://shop.example/a?b=1. Nice!")).toBe("https://shop.example/a?b=1");
+  expect(findLink("شوف ده (https://shop.example/a)؟")).toBe("https://shop.example/a");
+  expect(findLink(" shop.example/a ")).toBe("https://shop.example/a");
+  expect(findLink("just words")).toBe("just words");
+  expect(findLink("javascript:alert(1.2)")).toBe("javascript:alert(1.2)");
 });

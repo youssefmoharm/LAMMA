@@ -1,13 +1,14 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { Button, ButtonLink } from "@/components/button";
 import { Notice } from "@/components/notice";
 import { Star } from "@/components/star";
 import { SubmitButton } from "@/components/submit-button";
 import type { BrandSummary, Category } from "@/features/catalogue";
-import { idle } from "@/lib/action-state";
+import { getPathname } from "@/i18n/navigation";
+import { idle, type FormState } from "@/lib/action-state";
 import { saveChoices } from "./actions";
 
 type Props = {
@@ -21,7 +22,18 @@ type Props = {
 export function OnboardingForm({ interests, brands, chosenInterests = [], editing = false }: Props) {
   const t = useTranslations("onboarding");
   const tErrors = useTranslations("errors");
-  const [state, action] = useActionState(saveChoices, idle);
+  const locale = useLocale();
+  // Home is opened as a new page. The router may still remember "go to
+  // onboarding" as the answer for Home, and would bounce between the two forever.
+  const saveAndLeave = async (previous: FormState, form: FormData) => {
+    const result = await saveChoices(previous, form);
+    if (result.status === "success") {
+      window.location.replace(getPathname({ href: "/home", locale }));
+      await new Promise(() => {}); // Keeps the button busy until the page changes.
+    }
+    return result;
+  };
+  const [state, action] = useActionState(saveAndLeave, idle);
   const [picked, setPicked] = useState({ interest: new Set(chosenInterests), brand: new Set<string>() });
   const [step, setStep] = useState(1);
   const heading = useRef<HTMLHeadingElement>(null);

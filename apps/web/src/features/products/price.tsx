@@ -22,9 +22,9 @@ export function PriceTag({ price, size = "card" }: { price: Price | null; size?:
           </span>
         )}
       </p>
-      {(large || price.stale) && (
+      {(large || price.stale || price.personal) && (
         <p className="text-sm text-text-muted">
-          {t(price.stale ? "priceStale" : "priceChecked", { date: formatDate(price.checkedAt, locale) })}
+          {t(price.personal ? "priceAdded" : price.stale ? "priceStale" : "priceChecked", { date: formatDate(price.checkedAt, locale) })}
         </p>
       )}
     </div>

@@ -1,8 +1,8 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { registerAndSkip } from "./support";
+import { register, registerAndSkip } from "./support";
 
-const pages = ["home", "discover", "discover?q=sample&max=2000", "discover?q=zzzz", "discover/brands", "brand/sample-sole", "brands", "saved", "collections", "add", "settings", "settings/interests", "reset-password"];
+const pages = ["home", "discover", "discover?q=sample&max=2000", "discover?q=zzzz", "discover/brands", "brand/sample-sole", "brands", "saved", "collections", "add", "add?text=Look%20at%20this%20https://clear.example/shared", "add/brand", "settings", "settings/interests", "reset-password"];
 
 async function expectSound(page: Page, path: string) {
   await page.goto(path);
@@ -43,7 +43,10 @@ test("follow and unfollow a brand", async ({ page }) => {
   await registerAndSkip(page);
   await page.goto("/en/discover");
   const follow = page.getByRole("button", { name: "Follow Sample Street" });
+  // The button changes before the answer arrives, and leaving early can cancel the request.
+  const stored = page.waitForResponse((response) => response.request().method() === "POST");
   await follow.click();
+  await stored;
   await expect(follow).toHaveAttribute("aria-pressed", "true");
   await expect(follow).toHaveText("Following");
   await page.goto("/en/brands");
@@ -110,4 +113,15 @@ test("Arabic sign-up sends an Arabic email", async ({ page }) => {
   expect(mail.subject).toBe("أكّد حسابك في لَمّة");
   expect(mail.html).toContain('dir="rtl"');
   expect(mail.link).toContain("/ar/confirm?");
+});
+
+test("Home opens after onboarding even if the browser asked for it too early", async ({ page }) => {
+  await register(page);
+  // Links load ahead of time, and before onboarding the answer for Home is "go to
+  // onboarding". Reusing it afterwards would loop between the two on a blank page.
+  const early = page.waitForResponse(async (response) => response.url().includes("/en/home?_rsc") && (await response.text()).includes("NEXT_REDIRECT"));
+  await page.evaluate(() => (window as unknown as { next: { router: { prefetch(href: string): void } } }).next.router.prefetch("/en/home"));
+  await early;
+  await page.getByRole("button", { name: "Skip for now" }).click();
+  await expect(page.getByRole("main").getByRole("article").nth(10)).toBeVisible();
 });

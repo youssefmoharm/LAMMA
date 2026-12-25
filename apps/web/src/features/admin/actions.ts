@@ -1,27 +1,18 @@
 "use server";
 
 import type { Json } from "@lamma/core/database";
-import { brandSchema, categorySchema, emailSchema, fieldErrors, productSchema } from "@lamma/core/validation";
+import { brandSchema, categorySchema, emailSchema, productSchema } from "@lamma/core/validation";
 import { refresh } from "next/cache";
 import { getLocale } from "next-intl/server";
 import { z } from "zod";
 import { redirect } from "@/i18n/navigation";
-import type { ErrorKey, FormState } from "@/lib/action-state";
+import type { FormState } from "@/lib/action-state";
+import { invalid, text, typed } from "@/lib/form";
 import { imageType } from "@/lib/image-type";
 import { createClient } from "@/lib/supabase/server";
 
-const text = (form: FormData, name: string) => String(form.get(name) ?? "");
 const on = (form: FormData, name: string) => form.get(name) === "on";
 const list = (form: FormData, name: string) => form.getAll(name).map(String);
-/** Text fields as typed, to refill the form after a failure. */
-const typed = (form: FormData) =>
-  Object.fromEntries([...form].filter((entry): entry is [string, string] => typeof entry[1] === "string"));
-
-const invalid = (error: z.ZodError, form: FormData): FormState => ({
-  status: "error",
-  fieldErrors: fieldErrors(error) as Record<string, ErrorKey>,
-  values: typed(form),
-});
 
 /** Turns a refusal from the database into words. The role check happens there. */
 function refusal(error: { code: string; hint?: string }, form: FormData, duplicateField: string): FormState {
@@ -172,6 +163,16 @@ export async function saveCategory(_: FormState, form: FormData): Promise<FormSt
   if (error) return refusal(error, form, "slug");
   refresh();
   return { status: "success" };
+}
+
+/** Closes a report once staff have dealt with it. */
+export async function resolveReport(form: FormData): Promise<void> {
+  const id = z.uuid().safeParse(text(form, "id"));
+  if (!id.success) return;
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("admin_resolve_report", { p_id: id.data });
+  if (error) throw new Error("Could not close the report", { cause: error });
+  refresh();
 }
 
 const roleChange = z.object({ email: emailSchema, role: z.enum(["moderator", "admin"]) });
