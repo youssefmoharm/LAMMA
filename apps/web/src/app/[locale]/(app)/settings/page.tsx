@@ -1,0 +1,90 @@
+import type { Metadata } from "next";
+import { getLocale, getTranslations } from "next-intl/server";
+import { Suspense, type ReactNode } from "react";
+import { ButtonLink } from "@/components/button";
+import { LocaleSwitch } from "@/components/locale-switch";
+import { PageHeader } from "@/components/page-header";
+import { SubmitButton } from "@/components/submit-button";
+import { signOut } from "@/features/auth/actions";
+import { getInterestIds, getInterestOptions } from "@/features/catalogue";
+import { getAvatarUrl } from "@/features/settings/avatar";
+import { AvatarForm, NotificationsForm, ProfileForm } from "@/features/settings/forms";
+import { createClient } from "@/lib/supabase/server";
+import { requireViewer } from "@/lib/viewer";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("settings");
+  return { title: t("title") };
+}
+
+function Section({ title, intro, children }: { title: string; intro?: string; children: ReactNode }) {
+  return (
+    <section className="grid gap-6 border-t border-line py-10 md:grid-cols-[1fr_2fr] md:gap-12">
+      <div>
+        <h2 className="text-section font-semibold">{title}</h2>
+        {intro && <p className="mt-2 text-sm text-text-muted">{intro}</p>}
+      </div>
+      <div className="max-w-lg space-y-8">{children}</div>
+    </section>
+  );
+}
+
+export default async function SettingsPage() {
+  const [viewer, locale, t, supabase] = await Promise.all([
+    requireViewer(),
+    getLocale(),
+    getTranslations("settings"),
+    createClient(),
+  ]);
+  const [avatarUrl, preferences, options, interestIds, tHome] = await Promise.all([
+    getAvatarUrl(viewer.avatarPath),
+    supabase
+      .from("user_preferences")
+      .select("notify_new_products, notify_price_changes, notify_availability, notify_promotions")
+      .eq("user_id", viewer.id)
+      .single(),
+    getInterestOptions(locale),
+    getInterestIds(),
+    getTranslations("home"),
+  ]);
+  if (preferences.error) throw new Error("Could not load preferences", { cause: preferences.error });
+  const interests = options.filter((option) => interestIds.includes(option.id));
+
+  return (
+    <div className="page">
+      <PageHeader title={t("title")} />
+      <Section title={t("profile")}>
+        <AvatarForm url={avatarUrl} name={viewer.displayName} />
+        <ProfileForm displayName={viewer.displayName ?? ""} username={viewer.username ?? ""} />
+      </Section>
+      <Section title={t("interests")}>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <p>{interests.length ? interests.map((interest) => interest.name).join(locale === "ar" ? "، " : ", ") : tHome("noInterests")}</p>
+          <ButtonLink href="/settings/interests" variant="secondary">
+            {tHome(interests.length ? "editInterests" : "pickInterests")}
+          </ButtonLink>
+        </div>
+      </Section>
+      <Section title={t("language")}>
+        <Suspense><LocaleSwitch signedIn className="-ms-2 underline underline-offset-4" /></Suspense>
+      </Section>
+      <Section title={t("notifications")} intro={t("notificationsIntro")}>
+        <NotificationsForm
+          current={{
+            newProducts: preferences.data.notify_new_products,
+            priceChanges: preferences.data.notify_price_changes,
+            availability: preferences.data.notify_availability,
+            promotions: preferences.data.notify_promotions,
+          }}
+        />
+      </Section>
+      <Section title={t("security")}>
+        {viewer.email && <p className="break-words">{t("signedInAs", { email: `\u2068${viewer.email}\u2069` })}</p>}
+        <div className="flex flex-wrap gap-3">
+          <ButtonLink href="/reset-password" variant="secondary">{t("changePassword")}</ButtonLink>
+          <form action={signOut}><SubmitButton variant="secondary">{t("signOut")}</SubmitButton></form>
+        </div>
+      </Section>
+    </div>
+  );
+}

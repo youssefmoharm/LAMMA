@@ -1,0 +1,67 @@
+# Local development configuration for LAMMA.
+# Hosted auth settings (site URL, SMTP, Google) must be set to match in the
+# Supabase dashboard; this file only drives `supabase start`.
+project_id = "lamma"
+
+[api]
+port = 54321
+schemas = ["public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 200
+
+[db]
+port = 54322
+major_version = 17
+
+[db.seed]
+enabled = true
+sql_paths = ["./seed.sql"]
+
+[realtime]
+enabled = false
+
+[studio]
+enabled = false
+
+[local_smtp]
+enabled = true
+port = 54324
+
+[storage]
+enabled = true
+file_size_limit = "5MiB"
+
+[edge_runtime]
+enabled = false
+
+[analytics]
+enabled = false
+
+[auth]
+site_url = "http://localhost:3000"
+additional_redirect_urls = ["http://localhost:3000/**"]
+jwt_expiry = 3600
+enable_refresh_token_rotation = true
+enable_signup = true
+minimum_password_length = 8
+
+[auth.rate_limit]
+email_sent = 100
+sign_in_sign_ups = 100
+token_verifications = 100
+
+[auth.email]
+enabled = true
+double_confirm_changes = true
+enable_confirmations = true
+secure_password_change = true
+max_frequency = "1s"
+otp_expiry = 3600
+
+[auth.email.template.confirmation]
+subject = "{{ if eq .Data.locale \"ar\" }}أكّد حسابك في لَمّة{{ else }}Confirm your LAMMA account{{ end }}"
+content_path = "./supabase/templates/confirmation.html"
+
+[auth.email.template.recovery]
+subject = "{{ if eq .Data.locale \"ar\" }}اختار كلمة سر جديدة{{ else }}Choose a new LAMMA password{{ end }}"
+content_path = "./supabase/templates/recovery.html"
