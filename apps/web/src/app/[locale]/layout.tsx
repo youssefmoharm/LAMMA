@@ -1,0 +1,54 @@
+import type { Metadata, Viewport } from "next";
+import { hasLocale, NextIntlClientProvider } from "next-intl";
+import { getTranslations, setRequestLocale } from "next-intl/server";
+import { IBM_Plex_Sans_Arabic, Manrope, Sora } from "next/font/google";
+import { notFound } from "next/navigation";
+import type { ReactNode } from "react";
+import { routing } from "@/i18n/routing";
+import { env } from "@/lib/env";
+import "../globals.css";
+
+const sora = Sora({ subsets: ["latin"], variable: "--font-sora", weight: ["600"] });
+const manrope = Manrope({ subsets: ["latin"], variable: "--font-manrope" });
+const plexArabic = IBM_Plex_Sans_Arabic({
+  subsets: ["arabic", "latin"],
+  variable: "--font-plex-arabic",
+  weight: ["400", "500", "600"],
+});
+
+type Props = { children: ReactNode; params: Promise<{ locale: string }> };
+
+export async function generateMetadata({ params }: Omit<Props, "children">): Promise<Metadata> {
+  const { locale } = await params;
+  if (!hasLocale(routing.locales, locale)) return {};
+  const t = await getTranslations({ locale, namespace: "meta" });
+  const brand = locale === "ar" ? "لَمّة" : "LAMMA";
+  return {
+    metadataBase: new URL(env.siteUrl),
+    title: { default: t("title"), template: `%s | ${brand}` },
+    description: t("description"),
+    applicationName: "LAMMA",
+    openGraph: { siteName: "LAMMA", locale: locale === "ar" ? "ar_EG" : "en_US", type: "website" },
+  };
+}
+
+export const generateStaticParams = () => routing.locales.map((locale) => ({ locale }));
+
+export const viewport: Viewport = { themeColor: "#F7F5EF", viewportFit: "cover" };
+
+export default async function LocaleLayout({ children, params }: Props) {
+  const { locale } = await params;
+  if (!hasLocale(routing.locales, locale)) notFound();
+  setRequestLocale(locale);
+  return (
+    <html
+      lang={locale}
+      dir={locale === "ar" ? "rtl" : "ltr"}
+      className={`${sora.variable} ${manrope.variable} ${plexArabic.variable}`}
+    >
+      <body>
+        <NextIntlClientProvider>{children}</NextIntlClientProvider>
+      </body>
+    </html>
+  );
+}

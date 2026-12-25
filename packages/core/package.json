@@ -1,0 +1,15 @@
+{
+  "name": "@lamma/core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./brand": "./src/brand.ts",
+    "./database": "./src/database.types.ts",
+    "./locales": "./src/locales.ts",
+    "./validation": "./src/validation.ts"
+  },
+  "scripts": { "typecheck": "tsc --noEmit" },
+  "dependencies": { "zod": "^4.6.7" },
+  "devDependencies": { "typescript": "6.0.3" }
+}
