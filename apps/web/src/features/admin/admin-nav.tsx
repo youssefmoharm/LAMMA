@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import { Link, usePathname } from "@/i18n/navigation";
 
-const sections = ["overview", "brands", "products", "categories", "staff"] as const;
+const sections = ["overview", "brands", "products", "categories", "reports", "links", "staff"] as const;
 
 export function AdminNav({ showStaff }: { showStaff: boolean }) {
   const t = useTranslations("admin");

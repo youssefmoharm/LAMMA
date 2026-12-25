@@ -12,5 +12,6 @@ export default defineConfig({
     { name: "desktop", use: { ...devices["Desktop Chrome"] } },
     { name: "phone", use: { ...devices["Pixel 7"] } },
   ],
-  webServer: { command: "pnpm start", url: "http://localhost:3000/en", reuseExistingServer: !process.env.CI },
+  // The server reaches invented shops instead of the internet. See fake-stores.mjs.
+  webServer: { command: "node --import ./tests/support/fake-stores.mjs node_modules/next/dist/bin/next start", url: "http://localhost:3000/en", reuseExistingServer: !process.env.CI },
 });

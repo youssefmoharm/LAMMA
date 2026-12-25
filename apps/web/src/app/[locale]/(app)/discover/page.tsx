@@ -145,7 +145,7 @@ async function Browse({ locale }: { locale: Locale }) {
             {categories.map((category) => (
               <li key={category.id} className="group relative">
                 <div className="aspect-square overflow-hidden rounded-sm bg-surface-muted">
-                  <div className="size-full transition-transform duration-300 group-hover:scale-[1.02]"><ProductImage url={category.cover} compact /></div>
+                  <div className="size-full transition-transform duration-300 group-hover:scale-[1.02]"><ProductImage photo={category.cover} compact /></div>
                 </div>
                 <h3 className="mt-2.5 font-semibold leading-snug">
                   <Link href={{ pathname: "/discover", query: { category: category.slug } }} className="after:absolute after:inset-0 after:rounded-sm focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-4 focus-visible:after:outline-brand">

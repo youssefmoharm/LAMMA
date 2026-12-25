@@ -6,7 +6,7 @@ LAMMA has no checkout. Merchants handle payment and delivery.
 
 ## Status
 
-Phases 1 (foundation) and 2 (core shopping) are built. Phases and what each one needs are in [docs/roadmap.md](docs/roadmap.md).
+Phases 1 (foundation), 2 (core shopping) and 3 (adding products) are built. Phases and what each one needs are in [docs/roadmap.md](docs/roadmap.md).
 
 ## Layout
 

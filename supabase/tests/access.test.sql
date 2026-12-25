@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(34);
+select plan(35);
 
 -- Fixtures: two shoppers and one admin.
 insert into auth.users (id, email, raw_user_meta_data) values
@@ -18,6 +18,9 @@ insert into products (id, merchant_id, title, product_url, canonical_url, source
   ('30000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001', 'Shared', 'https://shop.example/1', 'https://shop.example/1', 'admin', 'published', now(), null),
   ('30000000-0000-0000-0000-000000000002', '20000000-0000-0000-0000-000000000001', 'Private to A', 'https://shop.example/2', 'https://shop.example/2', 'user_submitted', 'pending', null, '00000000-0000-0000-0000-00000000000a');
 insert into product_images (product_id, url) values ('30000000-0000-0000-0000-000000000002', 'https://shop.example/2.jpg');
+insert into url_submissions (user_id, submitted_url, canonical_url, domain, channel, status, product_id, details, details_at) values
+  ('00000000-0000-0000-0000-00000000000a', 'https://shop.example/2', 'https://shop.example/2', 'shop.example', 'paste', 'extracted',
+   '30000000-0000-0000-0000-000000000002', '{"title":"Private to A"}', now());
 
 select is((select display_name from user_profiles where id = '00000000-0000-0000-0000-00000000000a'), 'Amina', 'sign-up creates a trimmed profile');
 select is((select locale from user_profiles where id = '00000000-0000-0000-0000-00000000000b'), 'ar', 'an unknown locale falls back to Arabic');
@@ -44,8 +47,10 @@ select throws_ok($$update user_profiles set created_at = now()$$, '42501', null,
 select throws_ok($$update user_profiles set avatar_path = '00000000-0000-0000-0000-00000000000b/x.png'$$, '23514', null, 'an avatar must be in the owner''s folder');
 select throws_ok($$select submitted_by from products$$, '42501', null, 'who submitted a product is not readable');
 select is((select count(*) from products where canonical_url like 'https://shop.example/%')::int, 2, 'A sees published and own submitted products');
-select lives_ok($$insert into saved_products (user_id, product_id, custom_price, custom_currency_code) values
-  ('00000000-0000-0000-0000-00000000000a','30000000-0000-0000-0000-000000000002', 950, 'EGP')$$, 'A saves their product with a correction');
+select throws_ok($$insert into saved_products (user_id, product_id, custom_price, custom_currency_code) values
+  ('00000000-0000-0000-0000-00000000000a','30000000-0000-0000-0000-000000000002', 950, 'EGP')$$, '42501', null, 'personal details are written by the pipeline only');
+select lives_ok($$insert into saved_products (user_id, product_id) values
+  ('00000000-0000-0000-0000-00000000000a','30000000-0000-0000-0000-000000000002')$$, 'A saves their product');
 select lives_ok($$insert into collections (id, user_id, name) values ('40000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-00000000000a','Summer')$$, 'A creates a collection');
 select lives_ok($$insert into collection_products (collection_id, user_id, product_id) values
   ('40000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-00000000000a','30000000-0000-0000-0000-000000000002')$$, 'A files the saved product');

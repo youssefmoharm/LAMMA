@@ -1,12 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
-import { serveSampleImages } from "./sample-images";
 import { registerAndSkip } from "./support";
 
 const cards = (page: Page) => page.getByRole("main").getByRole("article");
 const card = (page: Page, title: string) => cards(page).filter({ has: page.getByRole("link", { name: title, exact: true }) }).first();
 const save = (page: Page, title: string) => page.getByRole("button", { name: `Save ${title}`, exact: true }).first();
-
-test.beforeEach(async ({ page }) => serveSampleImages(page));
 
 test("the feed holds its order while saving, then follows what was followed", async ({ page }) => {
   await registerAndSkip(page);
@@ -18,6 +15,8 @@ test("the feed holds its order while saving, then follows what was followed", as
   await save(page, "Sample boxy hoodie").click();
   await expect(page.getByText("Saved to your LAMMA")).toBeVisible();
   expect(await titles()).toEqual(before);
+  // Not from the suggestions: a brand that another test publishes can take its place there.
+  await page.goto("/en/brand/sample-linen");
   const stored = page.waitForResponse((response) => response.request().method() === "POST");
   await page.getByRole("button", { name: "Follow Sample Linen" }).click();
   await stored;

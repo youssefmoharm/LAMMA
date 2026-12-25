@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useActionState, useId, useState, type FormEvent, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { Button } from "@/components/button";
 import { Dialog } from "@/components/dialog";
 import { Notice } from "@/components/notice";
@@ -10,21 +10,9 @@ import { SubmitButton } from "@/components/submit-button";
 import { TextArea } from "@/components/text-area";
 import { TextField } from "@/components/text-field";
 import type { Category, Option } from "@/features/catalogue";
-import { idle, type FormState } from "@/lib/action-state";
+import type { FormState } from "@/lib/action-state";
+import { useForm } from "@/lib/use-form";
 import { changeRole, saveBrand, saveCategory, saveProductRecord } from "./actions";
-
-function useForm(action: (state: FormState, form: FormData) => Promise<FormState>) {
-  const t = useTranslations("errors");
-  const [state, submit] = useActionState(action, idle);
-  const error = (name: string) => {
-    const key = state.fieldErrors?.[name];
-    return key && t(key);
-  };
-  // React clears a form after its action, which would also untick every box
-  // when something needs correcting. Cancelling the reset keeps it all.
-  const form = { action: submit, noValidate: true, onReset: (event: FormEvent) => event.preventDefault() };
-  return { state, form, error };
-}
 
 function Outcome({ state }: { state: FormState }) {
   const t = useTranslations();

@@ -133,6 +133,27 @@ export const categorySchema = z.object({
   isInterest: z.boolean(),
 });
 
+// What a shopper confirms after adding a link.
+export const submissionSchema = z.object({
+  id: z.uuid(),
+  title: z.string().trim().min(1, "required").max(300, "tooLong"),
+  brand: optionalText(120),
+  price: amount,
+  currency: z.string().regex(/^[A-Z]{3}$/, "currency"),
+  categoryId: z.union([z.literal("").transform(() => null), z.uuid()]),
+  collectionId: z.union([z.literal("").transform(() => null), z.uuid()]),
+  photo: z.union([z.literal("").transform(() => null), z.coerce.number().int().min(0).max(23)]),
+});
+
+export const brandNameSchema = z.object({ id: z.uuid(), name: z.string().trim().min(1, "required").max(120, "tooLong") });
+
+export const reportSchema = z.object({
+  kind: z.enum(["product", "brand"]),
+  id: z.uuid(),
+  reason: z.enum(["wrong_info", "broken_link", "counterfeit", "inappropriate", "other"], "required"),
+  details: optionalText(1000),
+});
+
 /** First message per field, ready to be translated. */
 export function fieldErrors(error: z.ZodError): Record<string, string> {
   const result: Record<string, string> = {};

@@ -55,5 +55,5 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   // Everything except route handlers, Next.js internals and files.
-  matcher: ["/((?!auth/|api/|_next/|_vercel/|opengraph-image|icon|apple-icon|.*\\..*).*)"],
+  matcher: ["/((?!auth/|api/|photo/|_next/|_vercel/|opengraph-image|icon|apple-icon|.*\\..*).*)"],
 };

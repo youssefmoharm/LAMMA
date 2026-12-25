@@ -120,7 +120,13 @@
     "checkRequired": "Check the price and stock on the store's page, then tick the box.",
     "noAccount": "No confirmed account uses this email.",
     "lastAdmin": "LAMMA needs at least one administrator.",
-    "image": "Choose a JPG, PNG or WebP image under 2 MB."
+    "image": "Choose a JPG, PNG or WebP image under 2 MB.",
+    "link": "That doesn't look like a web link. Copy it from the page's address bar or share menu.",
+    "linkLimit": "You've added a lot of links in a short time. Wait a few minutes, then try again.",
+    "photoLink": "We couldn't get a photo from that link. Use a direct https link to a JPG, PNG or WebP.",
+    "photoLimit": "That's the most photos one product can have.",
+    "brandSite": "Many sellers share this site, so it doesn't point to one brand. Use the brand's own website.",
+    "brandUnavailable": "We reviewed this brand and can't list it."
   },
   "onboarding": {
     "step": "Step {current} of {total}",
@@ -184,7 +190,11 @@
     "followLabel": "Follow {brand}",
     "egyptian": "Egyptian brand",
     "failed": "That didn't save. Try again.",
-    "productCount": "{count, plural, one {# product} other {# products}}"
+    "productCount": "{count, plural, one {# product} other {# products}}",
+    "add": "Add a brand",
+    "sent": "Sent. We'll review the brand, and you'll follow it as soon as it's on LAMMA.",
+    "pending": "Waiting for review",
+    "pendingText": "You'll follow these as soon as they're on LAMMA."
   },
   "saved": {
     "title": "Saved",
@@ -231,9 +241,27 @@
   },
   "add": {
     "title": "Add a product",
-    "emptyTitle": "Adding by link isn't open yet",
-    "emptyText": "Soon you'll paste a link from any store, check the details, and keep the product here. For now, follow the brands you love.",
-    "action": "Discover brands"
+    "intro": "Found something in another store? Bring it here with its link.",
+    "link": "Product link",
+    "linkHint": "Copy it from the product's page in the store.",
+    "read": "Read this page",
+    "reading": "Opening the page and looking for the details. This can take a few seconds.",
+    "sharedLink": "This is the link you shared. Press the button to read the page.",
+    "sharedNoLink": "What you shared has no link in it. Copy the product's link and paste it here.",
+    "nextTitle": "What happens next",
+    "step1": "We open the page once and look for the name, photos and price.",
+    "step2": "You check what we found and fix anything that's off.",
+    "step3": "It goes into your Saved, whatever store it came from.",
+    "shareTitle": "Add from another app",
+    "shareAndroid": "On Android, install LAMMA from your browser's menu. It then appears when you press Share in other apps.",
+    "shareIphone": "On iPhone, copy the link and paste it here. Sharing straight to LAMMA comes with our app.",
+    "orBrand": "Add a brand instead",
+    "brandTitle": "Add a brand",
+    "brandIntro": "Can't find a brand on LAMMA? Send us its website and we'll review it.",
+    "searchBrands": "Search brands first",
+    "brandLink": "The brand's website",
+    "brandLinkHint": "Its own site, not a social page or a marketplace.",
+    "brandRead": "Continue"
   },
   "settings": {
     "title": "Account",
@@ -275,7 +303,8 @@
     "noResultsText": "Try another spelling, or remove a filter. The brand may not be on LAMMA yet.",
     "clear": "Show all brands",
     "emptyTitle": "The first brands are on their way",
-    "emptyText": "We check every brand before it appears here."
+    "emptyText": "We check every brand before it appears here.",
+    "add": "Add a brand"
   },
   "filters": {
     "search": "Search",
@@ -313,7 +342,8 @@
     "priceBefore": "Before",
     "priceChecked": "Price checked {date}",
     "priceStale": "Last checked {date}. It may have changed.",
-    "photo": "Photo {number} of {total}"
+    "photo": "Photo {number} of {total}",
+    "priceAdded": "The price when you added it, {date}"
   },
   "productPage": {
     "new": "New arrival",
@@ -328,7 +358,12 @@
     "leaving": "Opens <store></store> in a new tab. The store handles payment, delivery and returns.",
     "description": "Description",
     "moreFrom": "More from {brand}",
-    "seeBrand": "See the brand"
+    "seeBrand": "See the brand",
+    "added": "Saved to your LAMMA.",
+    "known": "This one is already on LAMMA.",
+    "knownOwn": "You already added this one.",
+    "personal": "These details come from the link you added. Only you see them, and we haven't checked them.",
+    "correct": "Correct the details"
   },
   "library": {
     "saveLabel": "Save {product}",
@@ -348,7 +383,8 @@
     "categories": "Categories",
     "arrivals": "New arrivals",
     "products": "Products",
-    "noProducts": "No products from this brand on LAMMA yet. Follow it and they will show up on your home page."
+    "noProducts": "No products from this brand on LAMMA yet. Follow it and they will show up on your home page.",
+    "known": "This brand is already on LAMMA."
   },
   "admin": {
     "title": "Admin",
@@ -445,6 +481,95 @@
     "confirmRevoke": "Remove this role?",
     "confirmRevokeText": "{email} will lose access straight away.",
     "actions": "Actions",
-    "truncated": "Showing the latest {count}. Search to find others."
+    "truncated": "Showing the latest {count}. Search to find others.",
+    "reports": "Reports",
+    "links": "Unread links",
+    "reportsIntro": "The oldest come first. Fix the item, then close the report.",
+    "reported": "Reported",
+    "reason": "Reason",
+    "details": "Details",
+    "date": "Date",
+    "close": "Close",
+    "closeReport": "Close the report about {name}",
+    "noReports": "No open reports.",
+    "linksIntro": "Sites LAMMA could not read fully in the last 30 days. Links and people are not shown. A site that comes up often is one to contact for a product feed.",
+    "site": "Site",
+    "attempts": "Links",
+    "lastSeen": "Last seen",
+    "noLinks": "Every link was read.",
+    "openReports": "Open reports",
+    "failedLinks": "Links not fully read, 30 days",
+    "linksAdded": "Links added",
+    "suggested": "A shopper sent this link. The details below are what the page or the shopper said, and nobody has checked them. Brand as sent: {brand}",
+    "openStore": "Open the store page",
+    "gap": {
+      "incomplete": "Some details missing",
+      "not_product": "Not a product page",
+      "no_details": "No readable details",
+      "social": "Social post",
+      "robots": "Not allowed by robots.txt",
+      "blocked": "Refused",
+      "not_found": "Page not found",
+      "unreachable": "Could not connect",
+      "wrong_type": "Not a web page",
+      "too_large": "Too large"
+    }
+  },
+  "review": {
+    "title": "Check the details",
+    "editTitle": "Correct the details",
+    "open": "Open the store page",
+    "openSite": "Open the site",
+    "gap": {
+      "none": "We read these details on {store}. Check them before you save.",
+      "incomplete": "{store} didn't state everything. Fill in what you know, and leave the rest empty.",
+      "not_product": "This page on {store} doesn't look like a product. If that's a mistake, go ahead and correct the details.",
+      "no_details": "We opened the page on {store} but found no details we can read. Add them yourself below.",
+      "social": "LAMMA doesn't read posts on {store}. If the post leads to a shop, paste that link instead. Otherwise add the details yourself.",
+      "robots": "{store} asks tools like ours not to read this page, so we didn't. Add the details yourself below.",
+      "blocked": "{store} didn't let us read this page. Add the details yourself below.",
+      "not_found": "{store} says this page doesn't exist. Check the link, or add the details yourself.",
+      "unreachable": "We couldn't reach {store}. Try again later, or add the details yourself.",
+      "wrong_type": "This link on {store} isn't a web page. Paste the product's page, or add the details yourself.",
+      "too_large": "This page on {store} is too large to read. Add the details yourself below."
+    },
+    "name": "Product name",
+    "brand": "Brand",
+    "optional": "Optional.",
+    "price": "Price",
+    "priceHint": "Leave empty if you're not sure.",
+    "currency": "Currency",
+    "category": "Category",
+    "noCategory": "No category",
+    "collection": "Collection",
+    "noCollection": "Just Saved",
+    "photo": "Photo",
+    "noPhoto": "No photo",
+    "photoLink": "Use another photo by link",
+    "usePhoto": "Use",
+    "checkingPhoto": "Checking the photo",
+    "save": "Save to your LAMMA",
+    "update": "Save changes",
+    "private": "Only you see these details. Our team may check the product and add it to LAMMA for everyone, without your name.",
+    "brandTitle": "Send a brand",
+    "brandFound": "We found this name on {store}. Correct it if you need to.",
+    "brandNotFound": "We couldn't read a name on {store}. Type it below.",
+    "brandName": "Brand name",
+    "brandNameHint": "As the brand writes it.",
+    "sendBrand": "Send for review",
+    "brandNext": "Our team checks every brand before it appears. Once it does, you'll already be following it."
+  },
+  "report": {
+    "open": "Report a problem",
+    "title": "What's wrong?",
+    "reason": "Reason",
+    "wrong_info": "The details are wrong",
+    "broken_link": "The link doesn't work",
+    "counterfeit": "It may be fake",
+    "inappropriate": "It's inappropriate",
+    "other": "Something else",
+    "details": "Anything to add? (optional)",
+    "send": "Send report",
+    "sent": "Thank you. Our team will look at it."
   }
 }

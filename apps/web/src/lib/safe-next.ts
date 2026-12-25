@@ -3,7 +3,7 @@
  * Guards every `next` parameter against open redirects.
  */
 export function safeNext(value: unknown, fallback = "/home"): string {
-  if (typeof value !== "string" || value.length > 512) return fallback;
+  if (typeof value !== "string" || value.length > 4096) return fallback;
   // Reject protocol-relative paths, backslash tricks and control characters.
   if (!/^\/(?![/\\])[^\\\u0000-\u001f\u007f]*$/.test(value)) return fallback;
   const base = "https://lamma.invalid";

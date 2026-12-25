@@ -34,18 +34,27 @@ Moved, because each needs something Phase 2 does not have:
 
 ## Phase 3: Adding products
 
-- [ ] Safe fetching: address checks at every redirect, limits, per-person rate limiting
-- [ ] Extraction from JSON-LD, Open Graph and basic metadata
-- [ ] Preview, editing and manual entry
-- [ ] Fetch, check and resize product photos
-- [ ] Add a brand by URL, with duplicate matching and review
-- [ ] Admin: extraction failures and reports
-- [ ] Android web share target
+- [x] Safe fetching: address checks at every redirect, limits, per-person rate limiting
+- [x] Extraction from JSON-LD, Open Graph and basic metadata
+- [x] Preview, editing and manual entry
+- [x] Fetch, check and resize product photos
+- [x] Add a brand by URL, with duplicate matching and review
+- [x] Admin: extraction failures and reports
+- [x] Android web share target
+
+Written but not yet confirmed: the Android share target needs a real phone and the live site.
+
+Moved to later phases:
+
+- Uploading a photo from the device: Phase 4, with the app's camera and photo library
+- Sharing from iPhone: Phase 4, because a website cannot receive shares there
+- Sizes and colours read from a store page: Phase 5
 
 ## Phase 4: Mobile
 
 - [ ] Prove iOS and Android sharing on real devices first
 - [ ] Expo app on the same accounts and data
+- [ ] Photo upload from the device
 - [ ] Push notifications
 - [ ] Account deletion
 

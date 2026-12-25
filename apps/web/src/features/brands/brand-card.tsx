@@ -15,8 +15,8 @@ function BrandCard({ brand }: { brand: BrandSummary }) {
     <article className="group relative">
       {/* The brand's three latest products. An empty strip keeps rows level. */}
       <div aria-hidden="true" className="grid aspect-12/5 grid-cols-3 gap-0.5 overflow-hidden rounded-sm bg-surface-muted">
-        {brand.covers.map((url) => (
-          <div key={url} className="min-h-0 min-w-0 overflow-hidden"><ProductImage url={url} compact /></div>
+        {brand.covers.map((photo) => (
+          <div key={photo} className="min-h-0 min-w-0 overflow-hidden"><ProductImage photo={photo} sizes="(min-width: 64rem) 12vw, 33vw" compact /></div>
         ))}
       </div>
       <div className="flex items-center gap-3 pt-3">

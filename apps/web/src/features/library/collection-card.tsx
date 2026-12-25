@@ -13,10 +13,10 @@ export function CollectionCard({ collection }: { collection: Collection }) {
       <div aria-hidden="true" className="flex aspect-4/3 gap-0.5 overflow-hidden rounded-sm bg-surface-muted">
         {first ? (
           <>
-            <div className="min-w-0 flex-2"><ProductImage url={first} compact /></div>
+            <div className="min-w-0 flex-2"><ProductImage photo={first} compact /></div>
             {rest.length > 0 && (
               <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                {rest.map((url) => <div key={url} className="min-h-0 flex-1"><ProductImage url={url} compact /></div>)}
+                {rest.map((photo) => <div key={photo} className="min-h-0 flex-1"><ProductImage photo={photo} sizes="(min-width: 64rem) 12vw, 33vw" compact /></div>)}
               </div>
             )}
           </>

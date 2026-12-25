@@ -34,13 +34,23 @@ The browser talks only to Next.js, and Next.js talks to Supabase as the signed-i
 
 **Staff change the catalogue through functions.** Staff accounts have no write access to the tables. Each `admin_*` function checks the role, and a new price or stock level is refused unless someone confirms checking it, which records a reading.
 
+**A pasted link is a claim, not a fact.** Shoppers call the database with their own rights, so what LAMMA's server read for them could also be forged. Those details are stored as personal ones, visible only to that shopper. The shared product stays untitled and pending until staff check it. Staff see what was sent as a suggestion.
+
+**Limits come before the request.** `begin_submission` counts a link against the person and the site before anything is fetched: 20 links in 10 minutes and 100 a day for each person, 30 a minute for each site.
+
+**Store pages are fetched carefully.** `src/lib/links/safe-fetch.ts` allows https only, checks every redirect, and connects only to the public address it has just looked up, so a name cannot change its answer in between. Time and unpacked size are limited. LAMMA names itself, follows `robots.txt`, takes a refusal as final, and never reads social posts.
+
+**Photos pass through LAMMA.** `/photo/[key]` takes the id of a stored photo, never an address, so it is not an open proxy. The database decides who may see it. The photo is decoded, resized to one of four widths and re-encoded, so nothing else in the file reaches a browser.
+
+**Sharing never fetches by itself.** Another app can open the add page with a link in it. The shopper still presses the button.
+
 **List state lives in the address.** Search, filters and length survive opening a product and going back.
 
 ## Known limits
 
-- Product photos load directly from the merchant at full size. `next/image` would need an allow-list of every shop, or would become an open proxy. Phase 3 replaces this.
+- Photos are fetched from the store when a cache does not have them. They are not stored, so a photo disappears when the store removes it. The photo route has no limit for each person; add one at the host before a public launch.
+- Pages that build their content in the browser often give no details. The shopper types them in.
 - Lists stop at 240 items and ask the shopper to search or filter.
-
 - Google sign-in is written but untested, because it needs real credentials. Its button stays hidden until enabled.
 - The content security policy blocks framing, plugins and base-tag changes. It does not yet restrict scripts, which needs per-request nonces and would stop public pages from being prerendered.
 - There is no self-service account deletion. It is required before the App Store release in Phase 4.

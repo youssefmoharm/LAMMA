@@ -43,7 +43,8 @@ export async function register(page: Page, locale: "ar" | "en" = "en", name = "N
 export async function registerAndSkip(page: Page, locale: "ar" | "en" = "en", name = "Nour") {
   const account = await register(page, locale, name);
   await page.getByRole("button", { name: copy[locale].skip }).click();
-  await expect(page).toHaveURL(`/${locale}/home`);
+  // Home opens as a new page, whose buttons do nothing until it has loaded.
+  await page.waitForURL(`/${locale}/home`, { waitUntil: "load" });
   return account;
 }
 

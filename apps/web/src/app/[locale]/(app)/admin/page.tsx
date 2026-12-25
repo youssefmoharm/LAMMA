@@ -38,6 +38,8 @@ export default async function AdminOverviewPage() {
             { label: t("pendingBrands"), value: counts.pending_brands, href: list("brands", "pending") },
             { label: t("pendingProducts"), value: counts.pending_products, href: list("products", "pending") },
             { label: t("staleProducts"), value: counts.stale_products, href: list("products", "stale") },
+            { label: t("openReports"), value: counts.open_reports, href: { pathname: "/admin/reports" } },
+            { label: t("failedLinks"), value: counts.failed_links, href: { pathname: "/admin/links" } },
             { label: t("publishedBrands"), value: counts.brands, href: list("brands", "published") },
             { label: t("publishedProducts"), value: counts.products, href: list("products", "published") },
           ]}
@@ -47,6 +49,7 @@ export default async function AdminOverviewPage() {
           locale={locale}
           figures={[
             { label: t("newAccounts"), value: counts.new_accounts },
+            { label: t("linksAdded"), value: counts.links_added },
             { label: t("saves"), value: counts.saves },
             { label: t("storeVisits"), value: counts.store_visits },
           ]}

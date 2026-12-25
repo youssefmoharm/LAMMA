@@ -21,7 +21,7 @@ export default async function AdminProductsPage({ searchParams }: { searchParams
         <Table label={t("products")} head={[t("productTitle"), t("brand"), t("price"), t("status"), t("actions")]}>
           {products.map((product) => (
             <tr key={product.id}>
-              <td className="max-w-80 font-semibold"><bdi>{product.title}</bdi></td>
+              <td className="max-w-80 font-semibold">{product.title ? <bdi>{product.title}</bdi> : <bdi dir="ltr" className="block truncate font-normal">{product.canonical_url.replace("https://", "")}</bdi>}</td>
               <td><bdi>{product.brands?.name}</bdi></td>
               <td>
                 {product.price !== null && product.currency_code && <bdi className="block tabular-nums">{formatPrice(product.price, product.currency_code, locale)}</bdi>}
@@ -30,7 +30,7 @@ export default async function AdminProductsPage({ searchParams }: { searchParams
               <td><StatusLabel status={product.status} /></td>
               <td>
                 <span className="flex gap-5">
-                  <Link href={`/admin/products/${product.id}`} aria-label={`${t("edit")}: ${product.title}`} className="inline-flex min-h-11 items-center font-semibold text-brand underline-offset-4 hover:underline">{t("edit")}</Link>
+                  <Link href={`/admin/products/${product.id}`} aria-label={`${t("edit")}: ${product.title ?? product.canonical_url}`} className="inline-flex min-h-11 items-center font-semibold text-brand underline-offset-4 hover:underline">{t("edit")}</Link>
                   {product.status === "published" && <Link href={`/product/${product.id}`} aria-label={`${t("view")}: ${product.title}`} className="inline-flex min-h-11 items-center underline-offset-4 hover:underline">{t("view")}</Link>}
                 </span>
               </td>
