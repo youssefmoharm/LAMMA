@@ -1,43 +1,37 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useOptimistic, useState, useTransition } from "react";
 import { Star } from "@/components/star";
-import { setFollowing } from "./actions";
+import { setFollowing } from "@/features/library/actions";
+import { useLibrary } from "@/features/library/library-provider";
+import { useMark } from "@/features/library/use-mark";
 
-export function FollowButton({ brandId, brandName, following }: { brandId: string; brandName: string; following: boolean }) {
+type Props = { brand: { id: string; name: string; isFollowed: boolean } };
+
+export function FollowButton({ brand }: Props) {
   const t = useTranslations("brands");
-  const [shown, setShown] = useOptimistic(following);
-  const [pending, startTransition] = useTransition();
-  const [failed, setFailed] = useState(false);
+  const { notify, refreshLists } = useLibrary();
+  const { on, pending, set } = useMark(brand.id, brand.isFollowed);
 
-  function toggle() {
+  async function toggle() {
     if (pending) return;
-    startTransition(async () => {
-      setFailed(false);
-      setShown(!shown);
-      const stored = await setFollowing(brandId, !shown).catch(() => false);
-      if (!stored) setFailed(true);
-    });
+    const stored = await set(!on, () => setFollowing(brand.id, !on), Boolean);
+    if (stored) refreshLists();
+    else notify(t("failed"));
   }
 
   return (
-    <div className="flex flex-col items-end">
-      <button
-        type="button"
-        aria-pressed={shown}
-        aria-label={t("followLabel", { brand: brandName })}
-        onClick={toggle}
-        className={`inline-flex min-h-11 min-w-28 items-center justify-center gap-2 rounded-md border px-4 text-sm font-semibold transition-colors ${
-          shown ? "border-brand bg-brand text-on-brand" : "border-control hover:border-brand hover:bg-surface-muted"
-        }`}
-      >
-        <span className={shown ? "text-accent" : ""}>
-          <Star lit={shown} className="size-3.5" />
-        </span>
-        {t(shown ? "following" : "follow")}
-      </button>
-      <span role="status" className="text-sm text-danger">{failed && t("failed")}</span>
-    </div>
+    <button
+      type="button"
+      aria-pressed={on}
+      aria-label={t("followLabel", { brand: brand.name })}
+      onClick={toggle}
+      className={`inline-flex min-h-11 min-w-28 shrink-0 items-center justify-center gap-2 rounded-md border px-4 text-sm font-semibold transition-colors ${
+        on ? "border-brand bg-brand text-on-brand" : "border-control hover:border-brand hover:bg-surface-muted"
+      }`}
+    >
+      <span className={on ? "text-accent" : ""}><Star lit={on} className="size-3.5" /></span>
+      {t(on ? "following" : "follow")}
+    </button>
   );
 }

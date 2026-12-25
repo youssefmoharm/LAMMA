@@ -5,8 +5,9 @@ import { ButtonLink } from "@/components/button";
 import { LocaleSwitch } from "@/components/locale-switch";
 import { PageHeader } from "@/components/page-header";
 import { SubmitButton } from "@/components/submit-button";
+import { getRoles } from "@/features/admin/data";
 import { signOut } from "@/features/auth/actions";
-import { getInterestIds, getInterestOptions } from "@/features/catalogue";
+import { getInterestIds, getCategories } from "@/features/catalogue";
 import { getAvatarUrl } from "@/features/settings/avatar";
 import { AvatarForm, NotificationsForm, ProfileForm } from "@/features/settings/forms";
 import { createClient } from "@/lib/supabase/server";
@@ -36,23 +37,27 @@ export default async function SettingsPage() {
     getTranslations("settings"),
     createClient(),
   ]);
-  const [avatarUrl, preferences, options, interestIds, tHome] = await Promise.all([
+  const [avatarUrl, preferences, options, interestIds, tHome, tAdmin, roles] = await Promise.all([
     getAvatarUrl(viewer.avatarPath),
     supabase
       .from("user_preferences")
       .select("notify_new_products, notify_price_changes, notify_availability, notify_promotions")
       .eq("user_id", viewer.id)
       .single(),
-    getInterestOptions(locale),
+    getCategories(locale, true),
     getInterestIds(),
     getTranslations("home"),
+    getTranslations("admin"),
+    getRoles(),
   ]);
   if (preferences.error) throw new Error("Could not load preferences", { cause: preferences.error });
   const interests = options.filter((option) => interestIds.includes(option.id));
 
   return (
     <div className="page">
-      <PageHeader title={t("title")} />
+      <PageHeader title={t("title")}>
+        {roles.length > 0 && <ButtonLink href="/admin" variant="secondary">{tAdmin("link")}</ButtonLink>}
+      </PageHeader>
       <Section title={t("profile")}>
         <AvatarForm url={avatarUrl} name={viewer.displayName} />
         <ProfileForm displayName={viewer.displayName ?? ""} username={viewer.username ?? ""} />

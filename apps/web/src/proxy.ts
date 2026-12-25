@@ -8,7 +8,7 @@ import { cookieOptions } from "@/lib/supabase/cookies";
 
 const handleI18n = createIntlMiddleware(routing);
 
-const signedInOnly = /^\/(?:home|discover|brands|saved|collections|add|settings|onboarding|reset-password)(?:\/|$)/;
+const signedInOnly = /^\/(?:home|discover|product|brand|brands|saved|collections|add|admin|settings|onboarding|reset-password)(?:\/|$)/;
 const signedOutOnly = /^\/(?:sign-in|sign-up|forgot-password)?$/;
 
 /**

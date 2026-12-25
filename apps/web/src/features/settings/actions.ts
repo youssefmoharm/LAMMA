@@ -6,7 +6,7 @@ import { refresh } from "next/cache";
 import type { ErrorKey, FormState } from "@/lib/action-state";
 import { createClient } from "@/lib/supabase/server";
 import { getViewer } from "@/lib/viewer";
-import { imageType } from "./image-type";
+import { imageType } from "@/lib/image-type";
 
 const failed: FormState = { status: "error", formError: "generic" };
 const maxAvatarBytes = 2 * 1024 * 1024;

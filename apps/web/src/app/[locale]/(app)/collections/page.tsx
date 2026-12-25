@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
-import { useTranslations } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
+import { getCollections } from "@/features/catalogue";
+import { CollectionCard } from "@/features/library/collection-card";
+import { NewCollectionButton } from "@/features/library/collection-controls";
 import { LibraryTabs } from "@/features/shell/nav-links";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -10,14 +12,21 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("title") };
 }
 
-// Phase 1 shell. The list itself arrives in Phase 2, with products to keep.
-export default function CollectionsPage() {
-  const t = useTranslations("collections");
+export default async function CollectionsPage() {
+  const [t, collections] = await Promise.all([getTranslations("collections"), getCollections()]);
   return (
     <div className="page">
-      <PageHeader title={t("title")} />
+      <PageHeader title={t("title")} intro={collections.length ? t("private") : undefined}>
+        {collections.length > 0 && <NewCollectionButton />}
+      </PageHeader>
       <LibraryTabs />
-      <EmptyState title={t("emptyTitle")} text={t("emptyText")} />
+      {collections.length ? (
+        <ul className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+          {collections.map((collection) => <li key={collection.id} className="min-w-0"><CollectionCard collection={collection} /></li>)}
+        </ul>
+      ) : (
+        <EmptyState title={t("emptyTitle")} text={t("emptyText")}><NewCollectionButton /></EmptyState>
+      )}
     </div>
   );
 }

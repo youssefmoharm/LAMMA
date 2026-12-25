@@ -6,13 +6,13 @@ import { Button, ButtonLink } from "@/components/button";
 import { Notice } from "@/components/notice";
 import { Star } from "@/components/star";
 import { SubmitButton } from "@/components/submit-button";
-import type { Brand, Category } from "@/features/catalogue";
+import type { BrandSummary, Category } from "@/features/catalogue";
 import { idle } from "@/lib/action-state";
 import { saveChoices } from "./actions";
 
 type Props = {
   interests: Category[];
-  brands: Brand[];
+  brands: Pick<BrandSummary, "id" | "name">[];
   chosenInterests?: string[];
   /** Editing an existing choice from settings, rather than first-run setup. */
   editing?: boolean;

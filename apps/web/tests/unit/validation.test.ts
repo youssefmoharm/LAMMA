@@ -1,6 +1,6 @@
 import { fieldErrors, profileSchema, signUpSchema } from "@lamma/core/validation";
 import { describe, expect, it } from "vitest";
-import { imageType } from "@/features/settings/image-type";
+import { imageType } from "@/lib/image-type";
 
 const signUp = (input: object) => signUpSchema.safeParse({ displayName: "", email: "a@b.co", password: "longenough", ...input });
 

@@ -5,6 +5,7 @@ import { Avatar } from "@/components/avatar";
 import { ButtonLink } from "@/components/button";
 import { LocaleSwitch } from "@/components/locale-switch";
 import { BrandLockup } from "@/components/logo";
+import { LibraryProvider } from "@/features/library/library-provider";
 import { getAvatarUrl } from "@/features/settings/avatar";
 import { DesktopNav, MobileNav } from "@/features/shell/nav-links";
 import { Link, redirect } from "@/i18n/navigation";
@@ -15,7 +16,7 @@ export default async function AppLayout({ children }: LayoutProps<"/[locale]">) 
   if (!viewer.onboarded) redirect({ href: "/onboarding", locale: await getLocale() });
   const [t, avatarUrl] = await Promise.all([getTranslations(), getAvatarUrl(viewer.avatarPath)]);
   return (
-    <>
+    <LibraryProvider>
       <a href="#content" className="sr-only z-30 rounded-md bg-brand px-4 py-3 text-on-brand focus:not-sr-only focus:fixed focus:start-4 focus:top-4">
         {t("common.skipToContent")}
       </a>
@@ -37,6 +38,6 @@ export default async function AppLayout({ children }: LayoutProps<"/[locale]">) 
       </header>
       <main id="content" tabIndex={-1} className="min-h-[70svh] pb-32 outline-none lg:pb-24">{children}</main>
       <MobileNav />
-    </>
+    </LibraryProvider>
   );
 }

@@ -2,7 +2,7 @@
 
 ## The idea
 
-LAMMA's symbol is an open frame, a stroke that sweeps in to join it, and a star. The star is the find that completes your collection, so it is the interface's one recurring gesture: **a lit star means "part of your LAMMA".** It marks followed brands, chosen interests and the current page, and will mark saved products in Phase 2. Do not use it as decoration.
+LAMMA's symbol is an open frame, a stroke that sweeps in to join it, and a star. The star is the find that completes your collection, so it is the interface's one recurring gesture: **a lit star means "part of your LAMMA".** It marks saved products, followed brands, chosen interests and the current page. Do not use it as decoration.
 
 ## Tokens
 
@@ -50,9 +50,14 @@ Geometry lives in `packages/core/src/brand.ts`, and `pnpm brand:build` exports S
 | `Notice` | Outcome of an action. `danger` interrupts screen readers; the others wait |
 | `EmptyState`, `ErrorView`, `PageSkeleton` | Every list needs all three |
 | `Star` | `lit` or outline |
-| `BrandInitial`, `Avatar` | Neutral stand-ins. Never invent a logo for a real brand |
-
-Product cards, price display, dialogs, sheets and toasts arrive in Phase 2, with the features that need them.
+| `BrandLogo`, `Avatar` | The real image, or a neutral stand-in. Never invent a logo for a real brand |
+| `ProductCard`, `ProductGrid` | 4:5 photo, brand, title, price, save. `lead` opens a grid with one double-size card |
+| `ProductImage` | Fills the frame with tall photos, shows square and wide ones whole, and has a neutral fallback |
+| `PriceTag` | Handles missing, reduced and old prices. Never format a price by hand |
+| `BrandGrid`, `CollectionCard` | Covers are made from real products |
+| `FilterBar` | Search, filters, sorting and removable summaries, kept in the address |
+| `Dialog` | A sheet on phones, centred above that. Use it for short tasks and for confirming a deletion |
+| `useLibrary().notify` | A short message with an optional Undo |
 
 ## Rules for both directions
 

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { canonicalUrl, parsePublicUrl, siteDomain, slugify } from "./urls";
 
 /**
  * Input rules shared by web and mobile. Messages are translation keys under
@@ -42,6 +43,95 @@ export const profileSchema = z.object({
 });
 
 export const idListSchema = z.array(z.uuid()).max(200);
+
+export const collectionNameSchema = z.string().trim().min(1, "required").max(60, "collectionName");
+
+// Staff forms. Everything arrives as text, and an empty field means "not known".
+const optionalText = (max: number) =>
+  z.string().trim().max(max, "tooLong").transform((value) => value || null);
+const publicUrl = z.string().transform((value, context) => {
+  const url = parsePublicUrl(value);
+  if (!url) {
+    context.addIssue({ code: "custom", message: "url" });
+    return z.NEVER;
+  }
+  return url;
+});
+const amount = z
+  .string()
+  .trim()
+  .regex(/^(?:\d{1,10}(?:\.\d{1,2})?)?$/, "price")
+  .transform((value) => (value ? Number(value) : null));
+const status = z.enum(["pending", "published", "rejected", "archived"]);
+
+export const brandSchema = z
+  .object({
+    id: z.uuid().nullable(),
+    name: z.string().trim().min(1, "required").max(120, "tooLong"),
+    nameAr: optionalText(120),
+    slug: z.string().trim().toLowerCase().regex(/^(?:[a-z0-9]+(?:-[a-z0-9]+)*)?$/, "slug").max(60, "tooLong"),
+    websiteUrl: z.union([z.literal("").transform(() => null), publicUrl]),
+    descriptionEn: optionalText(2000),
+    descriptionAr: optionalText(2000),
+    origin: z.union([z.literal("").transform(() => null), z.string().regex(/^[A-Z]{2}$/)]),
+    status,
+    verified: z.boolean(),
+    featured: z.boolean(),
+    categoryIds: idListSchema,
+  })
+  .transform((brand, context) => {
+    const slug = brand.slug || slugify(brand.name);
+    if (!slug) context.addIssue({ code: "custom", path: ["slug"], message: "slug" });
+    const { websiteUrl, ...rest } = brand;
+    return { ...rest, slug, websiteUrl: websiteUrl?.toString() ?? null, domain: websiteUrl && siteDomain(websiteUrl) };
+  });
+
+export const productSchema = z
+  .object({
+    id: z.uuid().nullable(),
+    url: publicUrl,
+    title: z.string().trim().min(1, "required").max(300, "tooLong"),
+    description: optionalText(5000),
+    brandId: z.union([z.literal("").transform(() => null), z.uuid()]),
+    merchantName: z.string().trim().min(1, "required").max(120, "tooLong"),
+    price: amount,
+    originalPrice: amount,
+    currency: z.string().trim().toUpperCase().regex(/^[A-Z]{3}$/, "currency"),
+    availability: z.enum(["unknown", "in_stock", "out_of_stock"]),
+    checkedNow: z.boolean(),
+    // One https link per line.
+    images: z.string().transform((value, context) => {
+      const urls = value.split(/\s+/).filter(Boolean).map(parsePublicUrl);
+      if (urls.length > 10 || urls.some((url) => url?.protocol !== "https:")) {
+        context.addIssue({ code: "custom", message: "imageUrls" });
+        return z.NEVER;
+      }
+      return [...new Set(urls.map(String))];
+    }),
+    releasedOn: z.union([z.literal("").transform(() => null), z.iso.date("date")]),
+    status,
+    featured: z.boolean(),
+    categoryIds: idListSchema,
+  })
+  .refine((product) => product.originalPrice === null || (product.price !== null && product.originalPrice > product.price), {
+    path: ["originalPrice"],
+    message: "originalPrice",
+  })
+  .transform(({ url, ...rest }) => ({
+    ...rest,
+    productUrl: url.toString(),
+    canonicalUrl: canonicalUrl(url),
+    merchantDomain: siteDomain(url),
+  }));
+
+export const categorySchema = z.object({
+  id: z.uuid().nullable(),
+  slug: z.string().trim().toLowerCase().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "slug").max(60, "tooLong"),
+  nameEn: z.string().trim().min(1, "required").max(80, "tooLong"),
+  nameAr: z.string().trim().min(1, "required").max(80, "tooLong"),
+  sortOrder: z.coerce.number("number").int("number").min(0, "number").max(9999, "number"),
+  isInterest: z.boolean(),
+});
 
 /** First message per field, ready to be translated. */
 export function fieldErrors(error: z.ZodError): Record<string, string> {

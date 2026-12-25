@@ -15,22 +15,29 @@ The master prompt is the source of truth for scope. This file tracks where each 
 
 Home, Saved, Collections and Add Product exist as pages that say plainly what is not open yet.
 
-## Phase 2: Core shopping
+## Phase 2: Core shopping (built)
 
-- [ ] Product cards, grid and price display
-- [ ] Home feed ranked by follows, interests, saves and recency
-- [ ] Discover: search with Arabic normalisation, filters, sorting, categories
-- [ ] Brand profiles
-- [ ] Product details, outbound link, activity events
-- [ ] Save, and collections: create, rename, delete, add, remove
-- [ ] Admin: brands, products, categories, featured items, roles
-- [ ] First real Egyptian brands, entered and checked by an administrator
+- [x] Product cards, grid and price display
+- [x] Home feed ranked by follows, interests, saves, activity, popularity and recency
+- [x] Discover: search with Arabic normalisation, filters, sorting, categories
+- [x] Brand profiles and a brand directory
+- [x] Product details, outbound link, activity events
+- [x] Save, and collections: create, rename, delete, add, remove
+- [x] Admin: brands, products, categories, featured items, roles
+- [ ] First real Egyptian brands, entered and checked by an administrator. Needs a hosted project and the founder's choice of brands
+
+Moved, because each needs something Phase 2 does not have:
+
+- A brand's own collections, on its profile and in Discover: Phase 5, with merchant feeds
+- Sizes and colours: Phase 5. The table exists, but nobody can keep it current by hand
+- Resized product photos: Phase 3, with the safe fetching it depends on
 
 ## Phase 3: Adding products
 
 - [ ] Safe fetching: address checks at every redirect, limits, per-person rate limiting
 - [ ] Extraction from JSON-LD, Open Graph and basic metadata
 - [ ] Preview, editing and manual entry
+- [ ] Fetch, check and resize product photos
 - [ ] Add a brand by URL, with duplicate matching and review
 - [ ] Admin: extraction failures and reports
 - [ ] Android web share target
@@ -46,8 +53,11 @@ Home, Saved, Collections and Add Product exist as pages that say plainly what is
 
 - [ ] Authorised merchant feeds and synchronisation
 - [ ] Verified new-arrival, price and availability updates
+- [ ] Brand collections, sizes and colours
 - [ ] Better recommendations
+- [ ] Brand and product pages that open without an account, for sharing and search engines
 
 ## Phase 6: Business
 
+- [ ] Admin: merchant verification and participating merchants
 - [ ] Merchant dashboard, affiliate tracking, partnerships, premium features

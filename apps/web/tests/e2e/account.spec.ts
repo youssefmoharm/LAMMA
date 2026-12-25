@@ -14,10 +14,10 @@ test("sign up, choose interests and brands, and find them again after signing ba
   await page.getByRole("button", { name: "Finish" }).click();
 
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Hello, ");
-  await expect(page.getByRole("main")).toContainText("Streetwear");
-  await expect(page.getByRole("main")).toContainText("Sample Atelier");
+  await expect(page.getByRole("main")).toContainText("Picked from the brands you follow");
 
   await page.getByRole("link", { name: "Account and settings" }).click();
+  await expect(page.getByRole("main")).toContainText("Streetwear");
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL("/en");
 
