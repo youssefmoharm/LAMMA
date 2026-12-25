@@ -11,13 +11,16 @@ test.beforeEach(async ({ page }) => serveSampleImages(page));
 test("the feed holds its order while saving, then follows what was followed", async ({ page }) => {
   await registerAndSkip(page);
   const titles = () => cards(page).getByRole("heading", { level: 3 }).allTextContents();
+  // Reading the titles does not wait, and the loading placeholder has none.
+  await expect(cards(page).nth(10)).toBeVisible();
   const before = await titles();
   expect(before.length).toBeGreaterThan(9);
   await save(page, "Sample boxy hoodie").click();
   await expect(page.getByText("Saved to your LAMMA")).toBeVisible();
   expect(await titles()).toEqual(before);
+  const stored = page.waitForResponse((response) => response.request().method() === "POST");
   await page.getByRole("button", { name: "Follow Sample Linen" }).click();
-  await page.waitForLoadState("networkidle");
+  await stored;
   await page.goto("/en/home");
   await expect(cards(page).first()).toContainText("Sample Linen");
 });
