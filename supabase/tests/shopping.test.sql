@@ -3,8 +3,8 @@ create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 select plan(47);
 
--- Start from an empty catalogue so that sample data cannot affect a result.
-delete from products; delete from brands; delete from merchants;
+-- Start from an empty catalogue and no staff, so that sample data cannot affect a result.
+delete from products; delete from brands; delete from merchants; delete from user_roles;
 
 insert into auth.users (id, email, email_confirmed_at) values
   ('00000000-0000-0000-0000-00000000000a', 'a@test.example', now()),
