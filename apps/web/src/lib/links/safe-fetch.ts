@@ -37,17 +37,21 @@ export const publicLookup: LookupFunction = (hostname, options, callback) => {
   });
 };
 
-function request(url: URL, accept: string, signal: AbortSignal): Promise<IncomingMessage> {
+function request(url: URL, { accept, send }: Options, signal: AbortSignal): Promise<IncomingMessage> {
   return new Promise((resolve, reject) => {
     https
       .request(url, {
         agent: false,
+        method: send === undefined ? "GET" : "POST",
         lookup: publicLookup,
         signal,
-        headers: { accept, "accept-encoding": "gzip, deflate, br", "accept-language": "en, ar;q=0.9", "user-agent": userAgent },
+        headers: {
+          accept, "accept-encoding": "gzip, deflate, br", "accept-language": "en, ar;q=0.9", "user-agent": userAgent,
+          ...(send !== undefined && { "content-type": "application/json", "content-length": Buffer.byteLength(send) }),
+        },
       }, resolve)
       .on("error", reject)
-      .end();
+      .end(send);
   });
 }
 
@@ -82,6 +86,8 @@ type Options = {
   /** Runs before each address is contacted, redirects included. Throws to stop. */
   allow?: (url: URL, signal: AbortSignal) => Promise<void>;
   signal?: AbortSignal;
+  /** JSON to post. Posting never follows a redirect. */
+  send?: string;
 };
 export type Fetched = { url: URL; type: string; body: Buffer };
 
@@ -92,7 +98,8 @@ const maxRedirects = 5;
  * public names and addresses, checked again at every redirect; no cookies, no
  * credentials, limited in time and size. Never retries or works around a refusal.
  */
-export async function safeFetch(start: URL, { accept, type, maxBytes, cut = false, allow, signal = AbortSignal.timeout(10_000) }: Options): Promise<Fetched> {
+export async function safeFetch(start: URL, options: Options): Promise<Fetched> {
+  const { type, maxBytes, cut = false, allow, signal = AbortSignal.timeout(10_000) } = options;
   let next: URL | null = start;
   try {
     for (let hop = 0; hop <= maxRedirects; hop++) {
@@ -100,9 +107,9 @@ export async function safeFetch(start: URL, { accept, type, maxBytes, cut = fals
       if (!url) throw new FetchFailure("unreachable");
       url.protocol = "https:";
       await allow?.(url, signal);
-      const response = await request(url, accept, signal);
+      const response = await request(url, options, signal);
       const status = response.statusCode ?? 0;
-      if ([301, 302, 303, 307, 308].includes(status) && response.headers.location) {
+      if (options.send === undefined && [301, 302, 303, 307, 308].includes(status) && response.headers.location) {
         response.destroy();
         next = URL.parse(response.headers.location, url);
         continue;

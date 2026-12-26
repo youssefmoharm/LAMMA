@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import type { ProductSummary } from "@/features/catalogue";
 import { ProductCard } from "./product-card";
 
-const grid = "grid grid-cols-2 gap-x-3 gap-y-8 sm:gap-x-5 md:grid-cols-3 lg:grid-cols-4 lg:gap-x-6 lg:gap-y-10";
+export const grid = "grid grid-cols-2 gap-x-3 gap-y-8 sm:gap-x-5 md:grid-cols-3 lg:grid-cols-4 lg:gap-x-6 lg:gap-y-10";
 
 type Props = {
   products: ProductSummary[];
@@ -34,6 +34,17 @@ function CardSkeleton() {
       <div className="mt-3 h-4 w-20 rounded-sm bg-surface-muted" />
       <div className="mt-2 h-4 w-4/5 rounded-sm bg-surface-muted" />
       <div className="mt-2 h-4 w-24 rounded-sm bg-surface-muted" />
+    </div>
+  );
+}
+
+/** The cards alone, for a list that arrives after the page around it. */
+export function CardsSkeleton() {
+  const t = useTranslations("common");
+  return (
+    <div role="status" className="animate-pulse">
+      <span className="sr-only">{t("loading")}</span>
+      <div className={grid}>{Array.from({ length: 8 }, (_, index) => <CardSkeleton key={index} />)}</div>
     </div>
   );
 }

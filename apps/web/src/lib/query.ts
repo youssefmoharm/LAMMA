@@ -14,8 +14,8 @@ export function readQuery(raw: RawQuery, names: readonly string[]): Query {
 }
 
 /** How many items to show: a multiple of the page size, within the limit. */
-export function readCount(raw: RawQuery): number {
-  const pages = Math.ceil(Number(text(raw.n)) / pageSize);
+export function readCount(raw: RawQuery, name = "n"): number {
+  const pages = Math.ceil(Number(text(raw[name])) / pageSize);
   return Number.isFinite(pages) ? Math.min(Math.max(pages, 1) * pageSize, maxItems) : pageSize;
 }
 

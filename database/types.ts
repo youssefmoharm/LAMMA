@@ -296,6 +296,7 @@ export interface Tables {
     onboarded_at: Date | null;
     created_at: Default<Date>;
     updated_at: Default<Date>;
+    shop_for: string | null;
   };
   user_roles: {
     user_id: string;
@@ -370,6 +371,10 @@ export interface Functions {
     args: { p_query?: string | null; p_category?: string | null; p_origin?: string | null; p_limit?: number | null };
     returns: BrandCard[];
   };
+  my_brand_stores: {
+    args: Record<never, never>;
+    returns: { id: string; slug: string; name: string; name_ar: string; website_url: string; domain: string }[];
+  };
   my_brands: {
     args: { p_limit?: number | null };
     returns: BrandCard[];
@@ -389,6 +394,14 @@ export interface Functions {
   my_saved_facets: {
     args: Record<never, never>;
     returns: { kind: string; id: string; name: string; name_ar: string; item_count: number }[];
+  };
+  my_saved_links: {
+    args: { p_urls: string[] | null };
+    returns: { id: string; canonical_url: string }[];
+  };
+  my_shop_for: {
+    args: Record<never, never>;
+    returns: string;
   };
   popular_brands: {
     args: { p_limit?: number | null };

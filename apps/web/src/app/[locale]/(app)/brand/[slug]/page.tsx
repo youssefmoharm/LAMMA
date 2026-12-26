@@ -2,17 +2,22 @@ import { ArrowUpRight, BadgeCheck } from "lucide-react";
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
-import { cache } from "react";
+import { cache, Suspense } from "react";
 import { Notice } from "@/components/notice";
 import { SectionHeading } from "@/components/section-heading";
 import { ShowMore } from "@/components/show-more";
 import { BrandLogo } from "@/features/brands/brand-logo";
 import { FollowButton } from "@/features/brands/follow-button";
 import { getBrand, searchProducts } from "@/features/catalogue";
-import { ProductGrid } from "@/features/products/product-grid";
+import { CardsSkeleton, ProductGrid } from "@/features/products/product-grid";
+import { getShopFor, type Store } from "@/features/stores/data";
+import { shelfCount, Shelves } from "@/features/stores/shelves";
+import { ShopForSwitch } from "@/features/stores/shop-for-switch";
 import { ReportButton } from "@/features/reports/report-button";
 import { Link } from "@/i18n/navigation";
 import { readCount, type RawQuery } from "@/lib/query";
+
+export const maxDuration = 30;
 
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<RawQuery> };
 
@@ -28,10 +33,14 @@ export default async function BrandPage({ params, searchParams }: Props) {
   const brand = await loadBrand(slug);
   if (!brand) notFound();
   const count = readCount(raw);
-  const [arrivals, products] = await Promise.all([
+  const [arrivals, products, shopFor] = await Promise.all([
     searchProducts(locale, { p_brand: slug, p_new_only: true, p_sort: "newest" }, 4),
     searchProducts(locale, { p_brand: slug, p_sort: "newest" }, count),
+    getShopFor(),
   ]);
+  // Without products of LAMMA's own, the brand's store shows what it has now.
+  const store: Store | null = !products.items.length && brand.websiteUrl
+    ? { id: brand.id, slug, name: brand.name, websiteUrl: brand.websiteUrl } : null;
   // A single new item is already marked in the list below.
   const showArrivals = arrivals.items.length > 1;
 
@@ -86,8 +95,13 @@ export default async function BrandPage({ params, searchParams }: Props) {
         </section>
       )}
       <section>
-        <SectionHeading title={t("products")} />
-        {products.items.length ? (
+        <div className="flex flex-wrap items-start justify-between gap-x-6">
+          <SectionHeading title={t("products")} />
+          {store && <div className="mb-5"><ShopForSwitch value={shopFor} /></div>}
+        </div>
+        {store ? (
+          <Suspense key={shopFor} fallback={<CardsSkeleton />}><Shelves stores={[store]} shopFor={shopFor} count={readCount(raw, shelfCount)} /></Suspense>
+        ) : products.items.length ? (
           <ProductGrid products={products.items} first={!showArrivals} />
         ) : (
           <p className="border-t border-line py-8 text-text-muted">{t("noProducts")}</p>

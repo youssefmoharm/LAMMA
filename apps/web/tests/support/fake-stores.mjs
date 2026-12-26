@@ -35,8 +35,37 @@ const shops = {
   "short.example": (response, path) => void response.writeHead(302, { location: `https://clear.example${path}` }).end(),
 };
 
+// A shop on Shopify, named shopify-<anything>.example: 30 things for men, 30
+// for women, and one that never says.
+const shelf = ["Men", "Women"].flatMap((side) => Array.from({ length: 30 }, (_, n) => ({
+  id: `gid://shopify/Product/${side}${n + 1}`, handle: `${side.toLowerCase()}-${n + 1}`,
+  title: n === 0 ? `${side}'s boxy tee` : `Knit ${side.toLowerCase()[0]}${n + 1}`, collections: [{ handle: side.toLowerCase(), title: side }],
+}))).concat({ id: "gid://shopify/Product/plain", handle: "plain", title: "Plain socks", collections: [] });
+
+/** @type {(request: http.IncomingMessage, response: http.ServerResponse, url: URL) => Promise<void>} */
+async function shopify(request, response, url) {
+  response.setHeader("content-type", "application/json");
+  if (url.pathname === "/robots.txt") return void response.writeHead(404).end();
+  if (url.pathname === "/.well-known/ucp") return void response.end('{"capabilities":{"dev.ucp.shopping.catalog.search":[]}}');
+  if (url.pathname === "/") return void response.setHeader("content-type", "text/html").end(page(`<title>${url.hostname}</title>`));
+  if (url.pathname !== "/api/ucp/mcp" || request.method !== "POST") return void response.writeHead(403).end();
+  let sent = "";
+  for await (const part of request) sent += part;
+  const { params: { name, arguments: { catalog } } } = JSON.parse(sent);
+  const list = name === "lookup_catalog" ? shelf.filter((item) => catalog.ids.includes(item.id))
+    : shelf.filter((item) => !catalog.query || !/^(?:men|women)$/.test(catalog.query) || item.collections.some(({ handle }) => handle === catalog.query));
+  const from = Number(catalog.pagination?.cursor ?? 0), to = from + (catalog.pagination?.limit ?? 10);
+  const price = { amount: 74900, currency: "EGP" };
+  const products = list.slice(from, to).map((item) => ({
+    ...item, url: `https://${url.hostname}/products/${item.handle}`, price_range: { min: price, max: price },
+    media: [{ type: "image", url: "https://cdn.shopify.com/s/files/linen-dress.jpg" }], variants: [{ price, availability: { available: true } }],
+  }));
+  response.end(JSON.stringify({ jsonrpc: "2.0", id: 1, result: { structuredContent: { products, pagination: { has_next_page: to < list.length, cursor: String(to) } } } }));
+}
+
 const server = http.createServer((request, response) => {
   const url = new URL(request.url ?? "/", `http://${request.headers.host}`);
+  if (url.hostname.startsWith("shopify-")) return void shopify(request, response, url).catch(() => response.destroy());
   response.setHeader("content-type", "text/html; charset=utf-8");
   // A shop that states its name, with one product and one page of many.
   if (/^(?:www\.)?named-/.test(url.hostname)) {
@@ -57,7 +86,7 @@ https.request = /** @type {typeof https.request} */ (function (url, options, cal
   if (!(url instanceof URL) || !url.hostname.endsWith(".example")) return original.call(https, url, options, callback);
   const { port } = /** @type {import("node:net").AddressInfo} */ (server.address());
   return http.request({
-    host: "127.0.0.1", port, path: url.pathname + url.search, signal: options.signal, agent: false,
+    host: "127.0.0.1", port, path: url.pathname + url.search, signal: options.signal, agent: false, method: options.method,
     headers: { ...options.headers, host: url.hostname },
   }, callback);
 });

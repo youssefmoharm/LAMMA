@@ -69,6 +69,10 @@ Moved to later phases:
 
 ## Phase 5: Data and discovery
 
+- [x] Live products from followed brands on Shopify, men's or women's, opening on the brand's own site
+- [ ] Zara, LC Waikiki and other brands without a public catalogue: needs their permission or a partner feed
+- [ ] Count visits to stores from these live products
+- [ ] Opening a brand's own app instead of its site
 - [ ] Authorised merchant feeds and synchronisation
 - [ ] Verified new-arrival, price and availability updates
 - [ ] Brand collections, sizes and colours
