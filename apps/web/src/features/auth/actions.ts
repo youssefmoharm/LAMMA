@@ -9,11 +9,13 @@ import { redirect as redirectExternal } from "next/navigation";
 import { after } from "next/server";
 import { z } from "zod";
 import { redirect } from "@/i18n/navigation";
+import type { ErrorKey } from "@/lib/action-state";
 import { auth } from "@/lib/auth";
 import { forgetUnconfirmed, openedHere, rememberNewAccount, tidy } from "@/lib/auth/accounts";
 import { forgetGuesses, mayEmail, mayGuess } from "@/lib/auth/limits";
 import { env } from "@/lib/env";
 import { failed, formAction, invalid, text, wrong } from "@/lib/form";
+import { canSendEmail } from "@/lib/mail";
 import { safeNext } from "@/lib/safe-next";
 import { getSession } from "@/lib/session";
 
@@ -28,6 +30,12 @@ async function refusal(work: Promise<unknown>): Promise<string | null> {
   }
 }
 
+/** Why no email can go out right now, or null. A try only counts when one could. */
+async function emailProblem(email: string): Promise<ErrorKey | null> {
+  if (!(await canSendEmail())) return "emailDown";
+  return (await mayEmail(email)) ? null : "emailLimit";
+}
+
 export const signUp = formAction(async (form) => {
   const parsed = signUpSchema.safeParse({
     displayName: text(form, "displayName"),
@@ -36,7 +44,8 @@ export const signUp = formAction(async (form) => {
   });
   if (!parsed.success) return invalid(parsed.error, form);
   const { displayName: name, email, password } = parsed.data;
-  if (!(await mayEmail(email))) return failed(form, "rateLimit");
+  const problem = await emailProblem(email);
+  if (problem) return failed(form, problem);
   await forgetUnconfirmed(email);
   const { user } = await auth.api.signUpEmail({ body: { name, email, password, locale: await getLocale() } });
   await rememberNewAccount(user.id);
@@ -48,7 +57,8 @@ export const signUp = formAction(async (form) => {
 export const resendConfirmation = formAction(async (form) => {
   const parsed = z.object({ email: emailSchema }).safeParse({ email: text(form, "email") });
   if (!parsed.success) return invalid(parsed.error, form);
-  if (!(await mayEmail(parsed.data.email))) return failed(form, "rateLimit");
+  const problem = await emailProblem(parsed.data.email);
+  if (problem) return failed(form, problem);
   await auth.api.sendVerificationEmail({ body: parsed.data });
   return { status: "success" };
 });
@@ -99,7 +109,8 @@ export async function signInWithGoogle(form: FormData): Promise<void> {
 export const requestPasswordReset = formAction(async (form) => {
   const parsed = z.object({ email: emailSchema }).safeParse({ email: text(form, "email") });
   if (!parsed.success) return invalid(parsed.error, form);
-  if (!(await mayEmail(parsed.data.email))) return failed(form, "rateLimit");
+  const problem = await emailProblem(parsed.data.email);
+  if (problem) return failed(form, problem);
   await auth.api.requestPasswordReset({ body: parsed.data });
   return { status: "success", values: parsed.data };
 });

@@ -51,7 +51,9 @@ Hosting is Neon for the database and Vercel for the site. Both have free plans t
    | --- | --- |
    | `DATABASE_URL` | What step 2 printed |
    | `AUTH_SECRET` | `openssl rand -base64 32`. Changing it signs everyone out |
-   | `SMTP_URL`, `MAIL_FROM` | A real mail sender. Nobody can confirm an account without one |
+   | `SMTP_URL` | A real mail sender. Nobody can confirm an account without one. For Gmail, `smtps://you@gmail.com:<app password>@smtp.gmail.com:465` |
+   | `MAIL_FROM` | `LAMMA`, to send from the address in `SMTP_URL`, or `LAMMA <hello@your-domain>` |
+   | `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` | `openssl rand -base64 32`. Pages opened before an update keep working after it |
    | `NEXT_PUBLIC_SITE_URL` | `https://<domain>`, without a trailing slash |
    | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Optional. In Google Cloud, allow the redirect address `https://<domain>/api/auth/callback/google` |
 

@@ -103,6 +103,8 @@
     "usernameTaken": "This username isn't available.",
     "credentials": "The email or password is incorrect.",
     "rateLimit": "Too many attempts. Wait a few minutes, then try again.",
+    "emailDown": "We can't send emails right now. The problem is on our side. Try again in a little while.",
+    "emailLimit": "We've sent several emails to this address. Check your inbox and spam, or try again in an hour.",
     "avatarType": "Choose a JPG, PNG or WebP image.",
     "avatarSize": "Choose an image under 2 MB.",
     "generic": "That didn't work. Check your connection and try again.",
