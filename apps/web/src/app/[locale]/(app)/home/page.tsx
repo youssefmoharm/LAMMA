@@ -49,6 +49,8 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   ]);
   const chosen = stores.find((store) => store.id === query.brand) ?? null;
   const shown = chosen ? [chosen] : stores;
+  // Each of the two lists keeps the other's length in the address, so that
+  // opening more of one does not shorten the other.
   const shelfQuery: Query = chosen ? { brand: chosen.id } : {};
   const personal = followed > 0 || stores.length > 0 || interestIds.length > 0;
 
@@ -70,7 +72,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
           </div>
           <StoreFilter stores={stores} chosen={chosen?.id ?? null} />
           <Suspense key={`${shopFor} ${chosen?.id}`} fallback={<CardsSkeleton />}>
-            <Shelves stores={shown} shopFor={shopFor} count={readCount(raw, shelfCount)} query={shelfQuery} />
+            <Shelves stores={shown} shopFor={shopFor} count={readCount(raw, shelfCount)} query={{ at, ...shelfQuery, ...readQuery(raw, ["n"]) }} />
           </Suspense>
         </section>
       )}
@@ -94,7 +96,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
           <ProductGrid products={feed.items.slice(opening)} />
         </>
       )}
-      <ShowMore query={{ at, ...shelfQuery }} shown={count} hasMore={feed.hasMore} />
+      <ShowMore query={{ at, ...shelfQuery, ...readQuery(raw, [shelfCount]) }} shown={count} hasMore={feed.hasMore} />
     </div>
   );
 }

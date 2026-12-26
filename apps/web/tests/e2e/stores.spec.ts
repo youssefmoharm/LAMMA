@@ -33,6 +33,9 @@ test("followed brands fill Home with their own products, for the side chosen", a
 
   await page.getByText("Show more").first().click();
   await expect(page.getByRole("link", { name: /^Knit m30/ })).toBeVisible();
+  // The list below keeps its own length while this one grows.
+  await page.goto("/en/home?n=48");
+  await expect(page.getByRole("main").locator('a[href*="s=48"]')).toHaveAttribute("href", /[?&]n=48/);
 
   // The choice is part of the profile, so it is still there next time.
   await page.goto("/en/home");
