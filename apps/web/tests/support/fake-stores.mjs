@@ -67,6 +67,13 @@ const server = http.createServer((request, response) => {
   const url = new URL(request.url ?? "/", `http://${request.headers.host}`);
   if (url.hostname.startsWith("shopify-")) return void shopify(request, response, url).catch(() => response.destroy());
   response.setHeader("content-type", "text/html; charset=utf-8");
+  // A shop that states its name, with one product and one page of many.
+  if (/^(?:www\.)?named-/.test(url.hostname)) {
+    const named = '<title>Shop</title><meta property="og:site_name" content="Named Shop">';
+    if (url.pathname === "/robots.txt") return void response.writeHead(404).end();
+    const item = { name: "Cotton tee", image: "https://images.example/linen-dress.jpg", offers: { price: "300", priceCurrency: "EGP" } };
+    return void response.end(page(named + (url.pathname === "/item" ? product(item) : "")));
+  }
   // Any other name is a brand's own small site.
   const answer = shops[url.hostname.replace(/^www\./, "")] ?? ((response, path) =>
     path === "/robots.txt" ? void response.writeHead(404).end() : void response.end(page(`<title>${url.hostname.replace(/^www\./, "").split(".")[0]}</title>`)));

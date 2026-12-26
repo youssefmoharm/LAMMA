@@ -1,22 +1,51 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useEffect, useRef } from "react";
+import { ClipboardPaste } from "lucide-react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useFormStatus } from "react-dom";
+import { Button } from "@/components/button";
 import { Notice } from "@/components/notice";
 import { SubmitButton } from "@/components/submit-button";
 import { TextField } from "@/components/text-field";
 import { useForm } from "@/lib/use-form";
 import { addBrand, addLink } from "./actions";
 
-type Props = { kind: "product" | "brand"; link?: string; shared?: boolean };
+type Props = {
+  kind: "product" | "brand";
+  link?: string;
+  shared?: boolean;
+  /** Choosing LAMMA in the share sheet was the decision, so nothing is left to press. */
+  auto?: boolean;
+};
 
-/** One field for the link. Pressing the button is what sends LAMMA to the page, also for a shared link. */
-export function LinkForm({ kind, link = "", shared = false }: Props) {
+const never = () => () => {};
+
+/** One field for the link, and a button that fills it from the clipboard. */
+export function LinkForm({ kind, link = "", shared = false, auto = false }: Props) {
   const t = useTranslations();
   const { state, form, error } = useForm(kind === "brand" ? addBrand : addLink);
+  const ref = useRef<HTMLFormElement>(null);
+  const sent = useRef(false);
+  const [refused, setRefused] = useState(false);
+  const canPaste = useSyncExternalStore(never, () => typeof navigator.clipboard?.readText === "function", () => false);
+  useEffect(() => {
+    if (!auto || sent.current) return;
+    sent.current = true;
+    ref.current?.requestSubmit();
+  }, [auto]);
+
+  const paste = async () => {
+    const field = ref.current?.elements.namedItem("link") as HTMLInputElement;
+    const copied = await navigator.clipboard.readText().catch(() => "");
+    setRefused(!copied);
+    if (!copied) return field.focus();
+    field.value = copied.slice(0, 3000);
+    ref.current?.requestSubmit();
+  };
+
   return (
-    <form {...form} className="space-y-4">
+    <form {...form} ref={ref} className="space-y-4">
       <input type="hidden" name="channel" value={shared ? "web_share" : "paste"} />
       <TextField
         name="link"
@@ -35,9 +64,23 @@ export function LinkForm({ kind, link = "", shared = false }: Props) {
         error={error("link")}
       />
       {state.formError && <Notice tone="danger">{t(`errors.${state.formError}`)}</Notice>}
-      <SubmitButton className="min-h-12 max-sm:w-full">{t(kind === "brand" ? "add.brandRead" : "add.read")}</SubmitButton>
+      {refused && <Notice tone="neutral">{t("add.pasteFailed")}</Notice>}
+      <div className="flex flex-wrap gap-3">
+        <SubmitButton className="min-h-12 max-sm:w-full">{t(kind === "brand" ? "add.brandRead" : "add.read")}</SubmitButton>
+        {canPaste && <PasteButton onPaste={paste}>{t("add.paste")}</PasteButton>}
+      </div>
       <Progress />
     </form>
+  );
+}
+
+function PasteButton({ onPaste, children }: { onPaste: () => void; children: string }) {
+  const { pending } = useFormStatus();
+  return (
+    <Button variant="secondary" className="min-h-12 max-sm:w-full" aria-disabled={pending} onClick={() => !pending && onPaste()}>
+      <ClipboardPaste className="size-4" aria-hidden="true" />
+      {children}
+    </Button>
   );
 }
 

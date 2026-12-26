@@ -41,12 +41,15 @@ Moved, because each needs something Phase 2 does not have:
 - [x] Add a brand by URL, with duplicate matching and review
 - [x] Admin: extraction failures and reports
 - [x] Android web share target
+- [x] One step: a product's page is saved right away, and corrected later if needed. A site's front page is a brand
+- [x] Paste and add, a button for the bookmarks bar, an install button, and following a store from its product
 
 Written but not yet confirmed: the Android share target needs a real phone and the live site.
 
 Moved to later phases:
 
 - Uploading a photo from the device: Phase 4, with the app's camera and photo library
+- Posts shared from Facebook, Instagram and TikTok: their official embeds state no product, price or photo, so LAMMA still asks for the store's link
 - Sharing from iPhone: Phase 4, because a website cannot receive shares there
 - Sizes and colours read from a store page: Phase 5
 
