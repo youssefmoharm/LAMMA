@@ -4,7 +4,8 @@ import { robotsAllow } from "./robots";
 import { FetchFailure, robotName, safeFetch } from "./safe-fetch";
 import { isSocial } from "./sites";
 
-async function checkRobots(url: URL, signal: AbortSignal): Promise<void> {
+/** Stops when the site's robots.txt keeps LAMMA away from this address. */
+export async function checkRobots(url: URL, signal: AbortSignal): Promise<void> {
   const file = new URL("/robots.txt", url);
   const text = await safeFetch(file, { accept: "text/plain", type: /^text\/plain/i, maxBytes: 200_000, cut: true, signal: AbortSignal.any([signal, AbortSignal.timeout(4_000)]) })
     .then((file) => file.body.toString("utf8"))

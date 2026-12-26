@@ -1,4 +1,4 @@
-select plan(52);
+select plan(61);
 
 -- Start from an empty catalogue and no staff, so that sample data cannot affect a result.
 delete from products; delete from brands; delete from merchants; delete from user_roles;
@@ -88,6 +88,31 @@ select throws_ok($$select admin_save_brand('{"slug":"x","name":"X"}')$$, '42501'
 select throws_ok($$select admin_save_product('{}')$$, '42501', null, 'shoppers cannot save products');
 select throws_ok($$select admin_set_role('a@test.example', 'admin', true)$$, '42501', null, 'shoppers cannot grant roles');
 select is((select count(*) from product_observations)::int, 0, 'shoppers cannot read price readings');
+
+-- Whose clothes
+select is(my_shop_for(), 'all', 'everyone sees everything until they say otherwise');
+insert into user_interests (user_id, category_id) select '00000000-0000-0000-0000-00000000000a', id from product_categories where slug = 'men' on conflict do nothing;
+select is(my_shop_for(), 'men', 'an interest in men''s clothes alone answers for them');
+insert into user_interests (user_id, category_id) select '00000000-0000-0000-0000-00000000000a', id from product_categories where slug = 'women' on conflict do nothing;
+select is(my_shop_for(), 'all', 'an interest in both does not narrow it');
+update user_profiles set shop_for = 'men';
+select is(my_shop_for(), 'men', 'a choice wins over interests');
+reset role;
+insert into product_category_links (product_id, category_id) select ('30000000-0000-0000-0000-00000000000' || n)::uuid, id
+  from product_categories, (values (1, 'women'), (2, 'women'), (2, 'men'), (3, 'men')) as v (n, s) where slug = s;
+set local role lamma_shopper;
+select is((select string_agg(right(id::text, 1), '' order by id) from home_feed()), '234', 'the feed leaves out what is for women only');
+select throws_ok($$update user_profiles set shop_for = 'cats'$$, '23514', null, 'and there are three choices');
+
+-- Stores and saved links
+select is((select count(*) from my_brand_stores())::int, 0, 'a brand without a site has no store');
+reset role;
+update brands set website_url = 'https://' || slug || '.example/', website_domain = slug || '.example';
+set local role lamma_shopper;
+insert into user_followed_brands (user_id, brand_id) values ('00000000-0000-0000-0000-00000000000a', '10000000-0000-0000-0000-000000000002') on conflict do nothing;
+select is((select array_agg(domain) from my_brand_stores()), array['delta.example'], 'followed brands list their stores, and no others');
+insert into saved_products (user_id, product_id) values ('00000000-0000-0000-0000-00000000000a', '30000000-0000-0000-0000-000000000001') on conflict do nothing;
+select is((select array_agg(canonical_url) from my_saved_links(array['https://shop.example/1', 'https://shop.example/4'])), array['https://shop.example/1'], 'only what was saved is found by its link');
 
 -- Shopper B
 set local lamma.viewer_id = '00000000-0000-0000-0000-00000000000b';
