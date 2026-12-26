@@ -1,4 +1,4 @@
-select plan(59);
+select plan(70);
 
 delete from products; delete from brands; delete from merchants; delete from user_roles; delete from url_submissions; delete from reports;
 
@@ -100,14 +100,55 @@ select is((select count(*) from find_brand('%'))::int, 0, 'wildcards find nothin
 select is((select slug from find_brand('gone.example')), null, 'an unpublished brand is not named');
 insert into ids select 'brand', begin_submission('https://www.delta.example/about', 'https://delta.example/about', 'paste', 'brand');
 select finish_submission(pg_temp.id('brand'), 'extracted', null, '{"title":"Delta"}');
-select is(submit_brand(pg_temp.id('brand'), 'Delta'), 'pending', 'a new brand waits for review');
-select results_eq('select name, domain from my_pending_brands()', $$values ('Delta'::text, 'delta.example'::text)$$, 'and shows as waiting');
-select is((select count(*) from my_brands())::int, 0, 'but not as a followed brand yet');
+select is(submit_brand(pg_temp.id('brand'), 'Dleta'), 'published', 'a new brand needs nobody''s approval');
+select results_eq('select name from my_brands()', $$values ('Dleta'::text)$$, 'and is followed at once');
+select is((select count(*) from list_brands('Dleta'))::int, 1, 'whoever added it finds it');
 select pg_temp.become('a');
 insert into ids select 'brand-a', begin_submission('https://delta.example/', 'https://delta.example/', 'paste', 'brand');
 select finish_submission(pg_temp.id('brand-a'), 'failed', 'blocked', null);
-select is(submit_brand(pg_temp.id('brand-a'), 'Another name'), 'pending', 'a second person joins the same review');
-select is((select count(*) from my_pending_brands())::int, 1, 'without creating it twice');
+select is((select slug from find_brand('delta.example')), null, 'a name nobody checked is not shown to others');
+select is((select count(*) from list_brands('Dleta'))::int, 0, 'and the brand is not in their lists');
+select is((select count(*) from suggested_brands(24) where name = 'Dleta')::int, 0, 'or suggestions');
+select is(submit_brand(pg_temp.id('brand-a'), 'Rude name'), 'published', 'a second person joins the same brand');
+select results_eq($$select name from my_brands() where slug = 'delta-example'$$, $$values ('Dleta'::text)$$, 'and cannot rename it');
+insert into ids select 'brand-named', begin_submission('https://delta.example/', 'https://delta.example/', 'paste', 'brand');
+select finish_submission(pg_temp.id('brand-named'), 'extracted', null, '{"title":"Delta","siteName":"Delta"}');
+select submit_brand(pg_temp.id('brand-named'), '-');
+select results_eq($$select name from my_brands() where slug = 'delta-example'$$, $$values ('Delta'::text)$$, 'the site''s own word can');
+
+-- Going public without staff
+reset role;
+create function pg_temp.listing() returns text language sql as $$ select listing::text from public.brands where slug = 'delta-example' $$;
+create function pg_temp.follow(who text) returns void language sql as $$
+  insert into public.user_followed_brands (user_id, brand_id)
+    select ('00000000-0000-0000-0000-00000000000' || who)::uuid, id from public.brands where slug = 'delta-example' $$;
+update accounts.users set email_verified = true where id::text like '00000000-0000-0000-0000-00000000000_';
+insert into accounts.users (id, email, name, email_verified) values
+  ('00000000-0000-0000-0000-00000000000d', 'd@test.example', 'D', false), ('00000000-0000-0000-0000-00000000000e', 'e@test.example', 'E', true),
+  ('00000000-0000-0000-0000-00000000000f', 'f@test.example', 'F', true);
+select is(pg_temp.listing(), 'private', 'two followers are not enough');
+select pg_temp.follow('d');
+select is(pg_temp.listing(), 'private', 'an unconfirmed account does not count');
+insert into brands (id, slug, name) values ('10000000-0000-0000-0000-00000000000f', 'real-delta', 'DELTA');
+update brands set status = 'published' where slug = 'real-delta';
+select pg_temp.follow('e');
+select is(pg_temp.listing(), 'private', 'a copy of a public brand''s name stays out');
+delete from brands where slug = 'real-delta';
+select pg_temp.follow('f');
+select is(pg_temp.listing(), 'public', 'three confirmed people put it in front of everyone');
+set local role lamma_visitor;
+set local lamma.viewer_id = '';
+select is((select count(*) from list_brands('Delta'))::int, 1, 'visitors included');
+reset role;
+update brands set listing = 'held' where slug = 'delta-example';
+set local role lamma_visitor;
+select is((select count(*) from brands where slug = 'delta-example')::int, 0, 'staff can take it off again');
+reset role;
+delete from user_followed_brands where user_id = '00000000-0000-0000-0000-00000000000f' and brand_id = (select id from brands where slug = 'delta-example');
+select pg_temp.follow('f');
+select is(pg_temp.listing(), 'held', 'and followers do not undo that');
+set local role lamma_shopper;
+select pg_temp.become('a');
 
 -- Reports
 select lives_ok($$insert into reports (reporter_id, product_id, reason) values ('00000000-0000-0000-0000-00000000000a', '30000000-0000-0000-0000-000000000001', 'wrong_info')$$, 'a product can be reported');

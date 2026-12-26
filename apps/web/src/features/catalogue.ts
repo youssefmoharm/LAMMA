@@ -289,11 +289,6 @@ export async function countFollowedBrands(): Promise<number> {
   return count;
 }
 
-/** Brands this shopper sent that staff have not looked at yet. */
-export async function getPendingBrands(): Promise<{ id: string; name: string; domain: string }[]> {
-  return call("my_pending_brands", {});
-}
-
 export async function getSuggestedBrands(locale: Locale, limit = 3): Promise<BrandSummary[]> {
   const rows = await call("suggested_brands", { p_limit: limit });
   return rows.map((row) => toBrand(row, locale));

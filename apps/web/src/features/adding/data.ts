@@ -53,10 +53,10 @@ export async function getSubmission(id: string): Promise<Submission | null> {
   };
 }
 
-/** Published names, offered while typing so that one brand is not spelled five ways. */
+/** Names in the public lists, offered while typing so that one brand is not spelled five ways. */
 export async function getBrandNames(): Promise<string[]> {
   const rows = await asViewer((db) =>
-    db.selectFrom("brands").select("name").where("status", "=", "published").orderBy("name").limit(500).execute(),
+    db.selectFrom("brands").select("name").where("status", "=", "published").where("listing", "=", "public").orderBy("name").limit(500).execute(),
   );
   return rows.map((brand) => brand.name);
 }

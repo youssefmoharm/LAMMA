@@ -52,6 +52,7 @@ export const saveBrand = formAction(async (form) => {
         status: brand.status,
         verification: brand.verified ? "verified" : "unverified",
         is_featured: brand.featured,
+        is_listed: on(form, "listed"),
         remove_logo: on(form, "removeLogo"),
         category_ids: brand.categoryIds,
       },

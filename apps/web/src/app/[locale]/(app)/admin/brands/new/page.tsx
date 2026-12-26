@@ -6,7 +6,7 @@ import { getCategories } from "@/features/catalogue";
 
 const blank = {
   id: "", name: "", nameAr: "", slug: "", websiteUrl: "", descriptionEn: "", descriptionAr: "", origin: "EG",
-  status: "pending", verified: false, featured: false, hasLogo: false, categoryIds: [],
+  status: "pending", verified: false, featured: false, listed: true, hasLogo: false, categoryIds: [],
 };
 
 export default async function NewBrandPage() {

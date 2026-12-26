@@ -10,6 +10,7 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 
 export type AppRole = "moderator" | "admin";
 export type Availability = "unknown" | "in_stock" | "out_of_stock";
+export type BrandListing = "private" | "public" | "held";
 export type NotificationType = "new_product" | "new_collection" | "price_change" | "unavailable" | "promotion";
 export type ProductEventType = "view" | "outbound_click" | "share";
 export type RecordStatus = "pending" | "published" | "rejected" | "archived";
@@ -91,6 +92,8 @@ export interface Tables {
     created_at: Default<Date>;
     updated_at: Default<Date>;
     search_text: Computed<string | null>;
+    listing: Default<BrandListing>;
+    name_confirmed: Default<boolean>;
   };
   collection_products: {
     collection_id: string;

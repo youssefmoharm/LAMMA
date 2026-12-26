@@ -71,6 +71,7 @@ export type BrandFields = {
   status: string;
   verified: boolean;
   featured: boolean;
+  listed: boolean;
   hasLogo: boolean;
   categoryIds: string[];
 };
@@ -79,7 +80,7 @@ export function BrandForm({ brand, categories, countries }: { brand: BrandFields
   const t = useTranslations("admin");
   const { state, form, error } = useForm(saveBrand);
   const logoId = useId();
-  const value = (name: Exclude<keyof BrandFields, "verified" | "featured" | "hasLogo" | "categoryIds">) => state.values?.[name] ?? brand[name];
+  const value = (name: Exclude<keyof BrandFields, "verified" | "featured" | "listed" | "hasLogo" | "categoryIds">) => state.values?.[name] ?? brand[name];
   return (
     <form {...form} className="max-w-2xl space-y-6">
       <input type="hidden" name="id" value={brand.id} />
@@ -105,6 +106,7 @@ export function BrandForm({ brand, categories, countries }: { brand: BrandFields
       <div>
         <Check name="verified" label={t("verified")} defaultChecked={brand.verified} />
         <Check name="featured" label={t("featured")} defaultChecked={brand.featured} />
+        <Check name="listed" label={t("listed")} hint={t("listedHint")} defaultChecked={brand.listed} />
       </div>
       <StatusField value={value("status")} />
       <Outcome state={state} />

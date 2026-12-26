@@ -30,6 +30,7 @@ export default async function EditBrandPage({ params }: { params: Promise<{ id: 
           status: brand.status,
           verified: brand.verification === "verified",
           featured: brand.is_featured,
+          listed: brand.listing === "public",
           hasLogo: brand.logo_id !== null,
           categoryIds: brand.categories.map((link) => link.category_id),
         }}

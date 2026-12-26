@@ -22,7 +22,10 @@ export default async function AdminBrandsPage({ searchParams }: { searchParams: 
             <tr key={brand.id}>
               <td className="font-semibold"><bdi>{brand.name}</bdi></td>
               <td><bdi dir="ltr">{brand.website_domain}</bdi></td>
-              <td><StatusLabel status={brand.status} /></td>
+              <td>
+                <StatusLabel status={brand.status} />
+                {brand.status === "published" && brand.listing !== "public" && <span className="block text-sm text-text-muted">{t("followersOnly")}</span>}
+              </td>
               <td>
                 <span className="flex gap-5">
                   <Link href={`/admin/brands/${brand.id}`} aria-label={`${t("edit")}: ${brand.name}`} className="inline-flex min-h-11 items-center font-semibold text-brand underline-offset-4 hover:underline">{t("edit")}</Link>

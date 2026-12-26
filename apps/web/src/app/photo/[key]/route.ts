@@ -21,10 +21,10 @@ function findStored(kind: string, id: string): Promise<{ photo: Buffer; shared: 
     const row = await db
       .selectFrom("brand_logos as logo")
       .innerJoin("brands as brand", "brand.id", "logo.brand_id")
-      .select(["logo.photo", "brand.status"])
+      .select(["logo.photo", "brand.status", "brand.listing"])
       .where("logo.id", "=", id)
       .executeTakeFirst();
-    return row ? { photo: row.photo, shared: row.status === "published" } : null;
+    return row ? { photo: row.photo, shared: row.status === "published" && row.listing === "public" } : null;
   });
 }
 

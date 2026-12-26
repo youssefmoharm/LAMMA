@@ -129,7 +129,7 @@
     "photoLink": "We couldn't get a photo from that link. Use a direct https link to a JPG, PNG or WebP.",
     "photoLimit": "That's the most photos one product can have.",
     "brandSite": "Many sellers share this site, so it doesn't point to one brand. Use the brand's own website.",
-    "brandUnavailable": "We reviewed this brand and can't list it."
+    "brandUnavailable": "This brand can't be added to LAMMA."
   },
   "onboarding": {
     "step": "Step {current} of {total}",
@@ -180,7 +180,7 @@
     "noResultsText": "Try fewer words or remove a filter.",
     "clear": "Clear search and filters",
     "emptyTitle": "The first brands are on their way",
-    "emptyText": "We check every brand before it appears here."
+    "emptyText": "Brands show up here once several people follow them."
   },
   "brands": {
     "title": "My Brands",
@@ -194,10 +194,7 @@
     "egyptian": "Egyptian brand",
     "failed": "That didn't save. Try again.",
     "productCount": "{count, plural, one {# product} other {# products}}",
-    "add": "Add a brand",
-    "sent": "Sent. We'll review the brand, and you'll follow it as soon as it's on LAMMA.",
-    "pending": "Waiting for review",
-    "pendingText": "You'll follow these as soon as they're on LAMMA."
+    "add": "Add a brand"
   },
   "saved": {
     "title": "Saved",
@@ -259,7 +256,7 @@
     "shareAndroid": "On Android, install LAMMA once from Chrome's menu. Then press Share in any app and choose LAMMA.",
     "shareIphone": "On iPhone, copy the link, open this page and press Paste and add. Sharing straight to LAMMA comes with our app.",
     "brandTitle": "Add a brand",
-    "brandIntro": "Can't find a brand on LAMMA? Send us its website and we'll review it.",
+    "brandIntro": "Paste the brand's website, and it joins your brands right away.",
     "searchBrands": "Search brands first",
     "brandLink": "The brand's website",
     "brandLinkHint": "Its own site, not a social page or a marketplace.",
@@ -310,7 +307,7 @@
     "noResultsText": "Try another spelling, or remove a filter. The brand may not be on LAMMA yet.",
     "clear": "Show all brands",
     "emptyTitle": "The first brands are on their way",
-    "emptyText": "We check every brand before it appears here.",
+    "emptyText": "Brands show up here once several people follow them.",
     "add": "Add a brand"
   },
   "filters": {
@@ -371,7 +368,7 @@
     "knownOwn": "You already added this one.",
     "personal": "These details come from the link you added. Only you see them, and we haven't checked them.",
     "correct": "Correct the details",
-    "brandOffer": "Like this store? Follow it, and we'll review it so it can appear on LAMMA.",
+    "brandOffer": "Like this store? Follow it, and it joins your brands right away.",
     "addBrand": "Follow {store}"
   },
   "library": {
@@ -393,7 +390,7 @@
     "arrivals": "New arrivals",
     "products": "Products",
     "noProducts": "No products from this brand on LAMMA yet. Follow it and they will show up on your home page.",
-    "known": "This brand is already on LAMMA."
+    "added": "Added to your brands."
   },
   "admin": {
     "title": "Admin",
@@ -451,6 +448,9 @@
     "removeLogo": "Remove the current logo",
     "verified": "I checked these details on the brand's official site",
     "featured": "Feature it first in lists",
+    "followersOnly": "Followers only",
+    "listed": "Show it to everyone",
+    "listedHint": "Otherwise only the people who added it see it. LAMMA turns this on by itself once three people follow the brand and its site states its name.",
     "url": "Product link",
     "urlHint": "The page where it is sold. Tracking codes are removed when we compare links.",
     "productTitle": "Title",
@@ -565,8 +565,8 @@
     "brandNotFound": "We couldn't read a name on {store}. Type it below.",
     "brandName": "Brand name",
     "brandNameHint": "As the brand writes it.",
-    "sendBrand": "Send for review",
-    "brandNext": "Our team checks every brand before it appears. Once it does, you'll already be following it."
+    "sendBrand": "Add the brand",
+    "brandNext": "It joins your brands right away. Other people see it in Discover once several of them have added it."
   },
   "report": {
     "open": "Report a problem",
