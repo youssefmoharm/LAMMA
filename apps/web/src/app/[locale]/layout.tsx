@@ -1,10 +1,10 @@
 import type { Metadata, Viewport } from "next";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
-import { getMessages, getTranslations, setRequestLocale } from "next-intl/server";
+import { getMessages, getTranslations } from "next-intl/server";
 import { IBM_Plex_Sans_Arabic, Manrope, Sora } from "next/font/google";
-import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { routing } from "@/i18n/routing";
+import { fixLocale } from "@/i18n/static-locale";
 import { env } from "@/lib/env";
 import "../globals.css";
 
@@ -37,9 +37,7 @@ export const generateStaticParams = () => routing.locales.map((locale) => ({ loc
 export const viewport: Viewport = { themeColor: "#F7F5EF", viewportFit: "cover" };
 
 export default async function LocaleLayout({ children, params }: Props) {
-  const { locale } = await params;
-  if (!hasLocale(routing.locales, locale)) notFound();
-  setRequestLocale(locale);
+  const locale = await fixLocale(params);
   // Staff text is sent to staff pages only, and emails are written on the server.
   const messages: Partial<Awaited<ReturnType<typeof getMessages>>> = { ...(await getMessages()) };
   delete messages.admin;

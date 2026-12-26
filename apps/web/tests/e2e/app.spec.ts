@@ -133,3 +133,9 @@ test("Home opens after onboarding even if the browser asked for it too early", a
   await page.getByRole("button", { name: "Skip for now" }).click();
   await expect(page.getByRole("main").getByRole("article").nth(10)).toBeVisible();
 });
+
+test("a file that isn't there is not found, not an error", async ({ request }) => {
+  for (const name of ["favicon.ico", "robots.txt", "sitemap.xml"]) {
+    expect((await request.get(`/${name}`)).status(), name).toBe(404);
+  }
+});
