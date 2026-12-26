@@ -191,7 +191,7 @@ test("a brand is followed from its front page, from a product, or from a page of
   await paste(page, `https://${shop}/item`);
   await expect(page.getByText("Saved to your LAMMA.")).toBeVisible();
   await page.getByRole("button", { name: `Follow \u2068${shop}\u2069` }).click();
-  await expect(page.getByText("Sent. We'll review the brand")).toBeVisible();
+  await expect(page.getByText("Added to your brands.")).toBeVisible();
   await expect(page.getByRole("main")).toContainText("Named Shop");
   await page.goto("/en/saved");
   await cards(page).getByRole("link").first().click();
@@ -200,7 +200,7 @@ test("a brand is followed from its front page, from a product, or from a page of
 
   const second = `named-${unique()}.example`;
   await paste(page, `${second}/en/?utm_source=ig`);
-  await expect(page.getByText("Sent. We'll review the brand")).toBeVisible();
+  await expect(page.getByText("Added to your brands.")).toBeVisible();
   await expect(page.getByRole("main")).toContainText(second);
 
   const third = `named-${unique()}.example`;
@@ -210,7 +210,7 @@ test("a brand is followed from its front page, from a product, or from a page of
   await expect(page.getByRole("main")).toContainText(third);
 });
 
-test("send a brand, have staff publish it, and find it followed", async ({ page, browser }) => {
+test("add a brand that nobody else sees, then have staff show it to everyone", async ({ page, browser }) => {
   test.slow();
   const name = `brand${unique()}`;
   await registerAndSkip(page);
@@ -222,27 +222,41 @@ test("send a brand, have staff publish it, and find it followed", async ({ page,
   await field.fill(`www.${name}.example/about`);
   await page.getByRole("button", { name: "Continue" }).click();
   await expect(page.getByLabel("Brand name")).toHaveValue(name);
-  await page.getByRole("button", { name: "Send for review" }).click();
-  await expect(page.getByText("Sent. We'll review the brand")).toBeVisible();
-  await expect(page.getByRole("main")).toContainText(`${name}.example`);
+  await page.getByRole("button", { name: "Add the brand" }).click();
+  await expect(page.getByText("Added to your brands.")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+  await page.goto("/en/brands");
+  await expect(page.getByRole("button", { name: `Follow ${name}` })).toHaveAttribute("aria-pressed", "true");
+
+  const someone = await (await browser.newContext({ baseURL: "http://localhost:3000" })).newPage();
+  await registerAndSkip(someone);
+  await someone.goto(`/en/discover/brands?q=${name}`);
+  await expect(someone.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(someone.getByRole("button", { name: `Follow ${name}` })).toHaveCount(0);
 
   const staff = await (await browser.newContext({ baseURL: "http://localhost:3000" })).newPage();
   await staff.goto("/en/sign-in");
   await signIn(staff, "admin@lamma.test", "local-admin-only");
   await expect(staff).toHaveURL("/en/home");
-  await staff.goto(`/en/admin/brands?status=pending&q=${name}`);
+  await staff.goto(`/en/admin/brands?status=published&q=${name}`);
+  await expect(staff.getByText("Followers only")).toBeVisible();
   await staff.getByRole("link", { name: `Edit: ${name}` }).click();
   await expect(staff.getByRole("heading", { level: 1, name: /^Edit/ })).toBeVisible();
-  await staff.getByLabel("Status").selectOption("published");
+  await staff.getByLabel("Show it to everyone").check();
   await staff.getByRole("button", { name: "Save", exact: true }).click();
   await expect(staff).toHaveURL(/saved=1/);
 
+  await someone.goto(`/en/discover/brands?q=${name}`);
+  await expect(someone.getByRole("main")).toContainText(name);
+
+  // Adding a brand again follows it again.
   await page.goto("/en/brands");
-  await expect(page.getByRole("button", { name: `Follow ${name}` })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: `Follow ${name}` }).click();
+  await expect(page.getByRole("button", { name: `Follow ${name}` })).toHaveAttribute("aria-pressed", "false");
   await page.goto("/en/add/brand");
   await field.fill(`shop.${name}.example`);
   await page.getByRole("button", { name: "Continue" }).click();
-  await expect(page.getByText("This brand is already on LAMMA.")).toBeVisible();
+  await expect(page.getByText("Added to your brands.")).toBeVisible();
 
   await page.getByRole("button", { name: "Report a problem" }).click();
   const dialog = page.getByRole("dialog");

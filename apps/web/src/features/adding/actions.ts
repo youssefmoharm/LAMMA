@@ -7,6 +7,7 @@ import { getLocale } from "next-intl/server";
 import { RedirectType } from "next/navigation";
 import { z } from "zod";
 import { redirect } from "@/i18n/navigation";
+import { setFollowing } from "@/features/library/actions";
 import type { ErrorKey, FormState } from "@/lib/action-state";
 import { attempt } from "@/lib/database";
 import { failed, formAction, invalid, text, wrong } from "@/lib/form";
@@ -16,7 +17,7 @@ import { readPage } from "@/lib/links/read-page";
 import { FetchFailure } from "@/lib/links/safe-fetch";
 import { isFrontPage, isSharedSite, isSocial } from "@/lib/links/sites";
 import { asViewer, call } from "@/lib/session";
-import { getBrandOfStore, type Gap } from "./data";
+import { getBrandOfStore, getSubmission, type Gap } from "./data";
 
 /** Something this shopper can already open: published, or saved by them before. */
 async function findKnown(canonical: string): Promise<string | null> {
@@ -145,12 +146,15 @@ export const addBrand = formAction(async (form) => {
   return sendSite(url, form);
 });
 
-/** Follows the brand whose site this is, and sends it for review if LAMMA doesn't list it yet. */
+/** Follows the brand whose site this is, adding it first if LAMMA doesn't have it yet. */
 async function sendSite(url: URL, form: FormData): Promise<FormState> {
   const locale = await getLocale();
   const [brand] = await call("find_brand", { p_domain: siteDomain(url) });
-  if (brand?.slug) return redirect({ href: { pathname: `/brand/${brand.slug}`, query: { from: "known" } }, locale }, step(form));
-  if (brand && brand.status !== "pending") return failed(form, "brandUnavailable");
+  if (brand?.slug) {
+    if (!(await setFollowing(brand.id, true))) return failed(form, "generic");
+    return openBrand(brand.slug, form);
+  }
+  if (brand && brand.status !== "published") return failed(form, "brandUnavailable");
 
   // The front page is where a brand says its name.
   const home = new URL("/", url);
@@ -158,23 +162,28 @@ async function sendSite(url: URL, form: FormData): Promise<FormState> {
     p_url: home.toString(), p_canonical: canonicalUrl(home), p_channel: channel.parse(form.get("channel")), p_kind: "brand",
   });
   if (!id) return failed(form, "linkLimit");
-  // Somebody else already sent it, so there is nothing to ask.
-  const reading: Reading = brand ? { status: "extracted", gap: null, found: null } : await read(home);
+  const reading = await read(home);
   if (reading.final && isSharedSite(new URL(reading.final))) return wrong(form, "link", "brandSite");
   await call("finish_submission", {
     p_id: id, p_status: reading.found?.title ? "extracted" : reading.status, p_reason: reading.gap ?? "",
     p_extracted: reading.found, p_canonical: reading.canonical, p_final: reading.final,
   });
-  // A site that states its own name leaves nothing to ask either.
-  const name = brand ? "-" : reading.found?.siteName;
+  // Nothing to ask when the site states its own name, or when somebody else already added it.
+  const name = reading.found?.siteName ?? (brand && "-");
   if (name) return sendBrand(id, name, form);
   return redirect({ href: `/add/${id}`, locale }, step(form));
 }
 
 async function sendBrand(id: string, name: string, form: FormData): Promise<FormState> {
-  const status = await call("submit_brand", { p_id: id, p_name: name });
-  if (status !== "pending" && status !== "published") return failed(form, "brandUnavailable");
-  return redirect({ href: { pathname: "/brands", query: { from: "sent" } }, locale: await getLocale() }, step(form));
+  await call("submit_brand", { p_id: id, p_name: name });
+  const submission = await getSubmission(id);
+  const [brand] = submission ? await call("find_brand", { p_domain: submission.store }) : [];
+  if (!brand?.slug) return failed(form, "brandUnavailable");
+  return openBrand(brand.slug, form);
+}
+
+async function openBrand(slug: string, form: FormData): Promise<never> {
+  return redirect({ href: { pathname: `/brand/${slug}`, query: { from: "added" } }, locale: await getLocale() }, step(form));
 }
 
 export const submitBrand = formAction(async (form) => {

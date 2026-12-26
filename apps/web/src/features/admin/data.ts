@@ -40,7 +40,7 @@ export function getAdminBrands({ q, status }: ListQuery) {
   return asViewer((db) => {
     let query = db
       .selectFrom("brands")
-      .select(["id", "slug", "name", "name_ar", "website_domain", "status", "verification", "is_featured"])
+      .select(["id", "slug", "name", "name_ar", "website_domain", "status", "listing"])
       .orderBy("updated_at", "desc")
       .limit(rowLimit);
     if (q) query = query.where("search_text", "ilike", like(q.toLowerCase()));
@@ -79,7 +79,7 @@ export function getAdminBrand(id: string) {
       .leftJoin("brand_logos as logo", "logo.brand_id", "brand.id")
       .select((eb) => [
         "brand.id", "brand.slug", "brand.name", "brand.name_ar", "brand.description_en", "brand.description_ar", "brand.website_url",
-        "brand.origin_country_code", "brand.status", "brand.verification", "brand.is_featured", "logo.id as logo_id",
+        "brand.origin_country_code", "brand.status", "brand.verification", "brand.is_featured", "brand.listing", "logo.id as logo_id",
         jsonArrayFrom(eb.selectFrom("brand_categories as link").select("link.category_id").whereRef("link.brand_id", "=", "brand.id")).as("categories"),
       ])
       .where("brand.id", "=", id)

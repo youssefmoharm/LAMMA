@@ -46,7 +46,7 @@ export default async function BrandPage({ params, searchParams }: Props) {
 
   return (
     <div className="page">
-      {raw.from === "known" && <div className="pt-6"><Notice tone="success">{t("known")}</Notice></div>}
+      {raw.from === "added" && brand.isFollowed && <div className="pt-6"><Notice tone="success">{t("added")}</Notice></div>}
       <header className="grid gap-6 pt-10 pb-12 sm:pt-16 md:grid-cols-[auto_1fr_auto] md:gap-10">
         <BrandLogo brand={brand} className="size-24 text-4xl md:size-32 md:text-5xl" />
         <div className="min-w-0 max-w-2xl">

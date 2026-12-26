@@ -4,13 +4,13 @@ import { expect, registerAndSkip, test } from "./support";
 
 const cards = (page: Page) => page.getByRole("main").getByRole("article");
 
-/** Adds a brand by its site, as a shopper does. Nobody has reviewed it yet. */
+/** Adds a brand by its site, as a shopper does. */
 async function follow(page: Page, locale: "ar" | "en", site: string) {
   await page.goto(`/${locale}/add/brand`);
   await page.locator('input[name="link"]').fill(`https://${site}/`);
   await page.locator('input[name="link"]').press("Enter");
   await page.locator('input[name="name"]').press("Enter");
-  await expect(page).toHaveURL(new RegExp(`/${locale}/brands`));
+  await expect(page).toHaveURL(new RegExp(`/${locale}/brand/`));
 }
 
 test.beforeEach(async ({ page }) => {
