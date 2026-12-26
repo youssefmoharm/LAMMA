@@ -5,6 +5,7 @@ import { headers } from "next/headers";
 import { Notice } from "@/components/notice";
 import { PageHeader } from "@/components/page-header";
 import { BookmarkButton } from "@/features/adding/bookmark-button";
+import { offersBrand } from "@/features/adding/data";
 import { LinkForm } from "@/features/adding/link-form";
 import { InstallButton } from "@/features/shell/install";
 import type { RawQuery } from "@/lib/query";
@@ -23,9 +24,12 @@ export default async function AddPage({ searchParams }: { searchParams: Promise<
   const [query, t] = await Promise.all([searchParams, getTranslations("add")]);
   const sent = [query.url, query.text, query.title].map(one).filter(Boolean);
   const link = [...sent, one(query.link)].map(findLink).find((item) => /^https?:\/\//i.test(item))?.slice(0, 2048);
+  // A page of a brand they don't follow yet asks one thing: the whole brand, or this product.
   // Another website could link here with a product of its choice, and must not
   // add it by itself. The share sheet is not a website, so it sends no origin.
-  const auto = sent.length > 0 && link !== undefined && (await headers()).get("sec-fetch-site") !== "cross-site";
+  const auto =
+    sent.length > 0 && link !== undefined && (await headers()).get("sec-fetch-site") !== "cross-site" &&
+    !(URL.canParse(link) && (await offersBrand(link)));
   return (
     <div className="page">
       <PageHeader title={t("title")} intro={t("intro")} />

@@ -15,7 +15,7 @@ import type { Extracted } from "@/lib/links/extract";
 import { fetchPhoto, resizePhoto } from "@/lib/links/photo";
 import { readPage } from "@/lib/links/read-page";
 import { FetchFailure } from "@/lib/links/safe-fetch";
-import { isFrontPage, isSharedSite, isSocial } from "@/lib/links/sites";
+import { isFrontPage, isSharedSite, isShortLink, isSocial } from "@/lib/links/sites";
 import { asViewer, call } from "@/lib/session";
 import { getBrandOfStore, getSubmission, type Gap } from "./data";
 
@@ -79,11 +79,13 @@ async function readyToSave(url: URL, { gap, found, final }: Reading) {
   };
 }
 
-/** Takes any link. A site's front page is a brand, and anything else is a product. */
+/** Takes any link, from any page of a shop: the shopper says whether they want the whole brand. A front page is always one. */
 export const addLink = formAction(async (form) => {
   const url = parsePublicUrl(findLink(text(form, "link")));
   if (!url) return wrong(form, "link", "link");
-  if (isFrontPage(url) && !isSharedSite(url)) return sendSite(url, form);
+  const wantsBrand = form.get("as") === "brand";
+  if (wantsBrand && isSharedSite(url)) return wrong(form, "link", "brandSite");
+  if (wantsBrand || (isFrontPage(url) && !isSharedSite(url))) return sendSite(url, form);
   const locale = await getLocale();
   const canonical = canonicalUrl(url);
   let known = await findKnown(canonical);
@@ -147,8 +149,12 @@ export const addBrand = formAction(async (form) => {
 });
 
 /** Follows the brand whose site this is, adding it first if LAMMA doesn't have it yet. */
-async function sendSite(url: URL, form: FormData): Promise<FormState> {
+async function sendSite(link: URL, form: FormData): Promise<FormState> {
   const locale = await getLocale();
+  const target = isShortLink(link) ? (await read(link)).final : link.toString();
+  if (!target) return wrong(form, "link", "brandSite");
+  const url = new URL(target);
+  if (isSharedSite(url)) return wrong(form, "link", "brandSite");
   const [brand] = await call("find_brand", { p_domain: siteDomain(url) });
   if (brand?.slug) {
     if (!(await setFollowing(brand.id, true))) return failed(form, "generic");

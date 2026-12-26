@@ -5,9 +5,10 @@ import type { ComponentProps } from "react";
 import { useFormStatus } from "react-dom";
 import { Button } from "./button";
 
-/** Blocks repeat submissions while the form's action is running. */
+/** Blocks repeat submissions while the form's action is running. In a form with several, only the pressed one says so. */
 export function SubmitButton({ children, ...props }: ComponentProps<typeof Button>) {
-  const { pending } = useFormStatus();
+  const { pending, data } = useFormStatus();
+  const pressed = pending && (!props.name || data.get(props.name) === props.value);
   const t = useTranslations("common");
   return (
     <Button
@@ -17,7 +18,7 @@ export function SubmitButton({ children, ...props }: ComponentProps<typeof Butto
       onClick={(event) => pending && event.preventDefault()}
     >
       {children}
-      {pending && (
+      {pressed && (
         <span role="status" className="inline-flex">
           <span
             aria-hidden="true"

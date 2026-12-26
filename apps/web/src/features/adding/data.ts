@@ -4,7 +4,7 @@ import type { Json } from "@lamma/database/types";
 import { z } from "zod";
 import type { Extracted } from "@/lib/links/extract";
 import type { FailureReason } from "@/lib/links/safe-fetch";
-import { isSharedSite } from "@/lib/links/sites";
+import { isFrontPage, isSharedSite } from "@/lib/links/sites";
 import { asViewer, call } from "@/lib/session";
 
 /** Why the review page has gaps. Null means everything was read. */
@@ -65,6 +65,18 @@ export async function getBrandNames(): Promise<string[]> {
 export async function getBrandOfStore(store: string): Promise<string | null> {
   const [brand] = await call("find_brand", { p_domain: store });
   return brand?.name ?? null;
+}
+
+/** Whether a shared page could still bring its whole brand along, which only the shopper can decide. */
+export async function offersBrand(link: string): Promise<boolean> {
+  const url = new URL(link);
+  if (isSharedSite(url) || isFrontPage(url)) return false;
+  const [brand] = await call("find_brand", { p_domain: siteDomain(url) });
+  if (!brand) return true;
+  const followed = await asViewer((db) =>
+    db.selectFrom("user_followed_brands").select("brand_id").where("brand_id", "=", brand.id).executeTakeFirst(),
+  );
+  return brand.status === "published" && !followed;
 }
 
 /** The shop behind a link, if it could be a brand that nobody has sent to LAMMA yet. */

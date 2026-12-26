@@ -11,7 +11,7 @@ import { fetchPhoto, resizePhoto } from "@/lib/links/photo";
 import { readPage } from "@/lib/links/read-page";
 import { robotsAllow } from "@/lib/links/robots";
 import { publicLookup, safeFetch } from "@/lib/links/safe-fetch";
-import { isSharedSite, isSocial } from "@/lib/links/sites";
+import { isSharedSite, isShortLink, isSocial } from "@/lib/links/sites";
 
 vi.mock("@/lib/env", () => ({ env: { siteUrl: "https://lamma.example" } }));
 
@@ -197,6 +197,11 @@ describe("product pages", () => {
     expect(address("https://shop.example/")).toBe("https://shop.example/products/coat");
     expect(address("https://www.shop.example/coat?variant=2")).toBe("https://shop.example/coat?variant=2");
   });
+});
+
+it("knows which addresses only lead somewhere else", () => {
+  expect(["https://bit.ly/abc", "https://www.tinyurl.com/x"].map((link) => isShortLink(new URL(link)))).toEqual([true, true]);
+  expect(["https://habit.ly/abc", "https://basiclook.com/bit.ly"].map((link) => isShortLink(new URL(link)))).toEqual([false, false]);
 });
 
 it("knows which sites are posts and which are shared by many sellers", () => {
