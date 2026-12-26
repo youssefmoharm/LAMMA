@@ -4,6 +4,7 @@ import { canonicalUrl, findLink, parsePublicUrl, siteDomain } from "@lamma/core/
 import { brandNameSchema, submissionSchema } from "@lamma/core/validation";
 import type { Functions, SubmissionStatus } from "@lamma/database/types";
 import { getLocale } from "next-intl/server";
+import { RedirectType } from "next/navigation";
 import { z } from "zod";
 import { redirect } from "@/i18n/navigation";
 import type { ErrorKey, FormState } from "@/lib/action-state";
@@ -13,9 +14,9 @@ import type { Extracted } from "@/lib/links/extract";
 import { fetchPhoto, resizePhoto } from "@/lib/links/photo";
 import { readPage } from "@/lib/links/read-page";
 import { FetchFailure } from "@/lib/links/safe-fetch";
-import { isSharedSite, isSocial } from "@/lib/links/sites";
+import { isFrontPage, isSharedSite, isSocial } from "@/lib/links/sites";
 import { asViewer, call } from "@/lib/session";
-import type { Gap } from "./data";
+import { getBrandOfStore, type Gap } from "./data";
 
 /** Something this shopper can already open: published, or saved by them before. */
 async function findKnown(canonical: string): Promise<string | null> {
@@ -62,9 +63,26 @@ async function begin(args: Functions["begin_submission"]["args"]): Promise<strin
   return data ?? null;
 }
 
+/** Coming from another app, "back" should leave LAMMA and not add the same thing again. */
+const step = (form: FormData) => (channel.parse(form.get("channel")) === "web_share" ? RedirectType.replace : RedirectType.push);
+
+/** What a product's own page states, which can be saved without asking first. Null when the shopper has to look. */
+async function readyToSave(url: URL, { gap, found, final }: Reading) {
+  if (!found?.title || (gap !== null && gap !== "incomplete")) return null;
+  return {
+    title: found.title,
+    brand: found.brand ?? (await getBrandOfStore(siteDomain(final ? new URL(final) : url))),
+    price: found.price,
+    currency_code: found.currency,
+    photo: found.images.length > 0 ? 0 : null,
+  };
+}
+
+/** Takes any link. A site's front page is a brand, and anything else is a product. */
 export const addLink = formAction(async (form) => {
   const url = parsePublicUrl(findLink(text(form, "link")));
   if (!url) return wrong(form, "link", "link");
+  if (isFrontPage(url) && !isSharedSite(url)) return sendSite(url, form);
   const locale = await getLocale();
   const canonical = canonicalUrl(url);
   let known = await findKnown(canonical);
@@ -78,9 +96,14 @@ export const addLink = formAction(async (form) => {
     });
     // The page may have named an address LAMMA already knows.
     known = reading.canonical ? await findKnown(reading.canonical) : null;
-    if (!known) return redirect({ href: `/add/${id}`, locale });
+    if (!known) {
+      const details = await readyToSave(url, reading);
+      if (!details) return redirect({ href: `/add/${id}`, locale }, step(form));
+      const saved = await call("save_submission", { p_id: id, p: details });
+      return redirect({ href: { pathname: `/product/${saved}`, query: { from: "added" } }, locale }, step(form));
+    }
   }
-  return redirect({ href: { pathname: `/product/${known}`, query: { from: "known" } }, locale });
+  return redirect({ href: { pathname: `/product/${known}`, query: { from: "known" } }, locale }, step(form));
 });
 
 export const saveSubmission = formAction(async (form) => {
@@ -119,9 +142,14 @@ export const addBrand = formAction(async (form) => {
   const url = parsePublicUrl(findLink(text(form, "link")));
   if (!url) return wrong(form, "link", "link");
   if (isSharedSite(url)) return wrong(form, "link", "brandSite");
+  return sendSite(url, form);
+});
+
+/** Follows the brand whose site this is, and sends it for review if LAMMA doesn't list it yet. */
+async function sendSite(url: URL, form: FormData): Promise<FormState> {
   const locale = await getLocale();
   const [brand] = await call("find_brand", { p_domain: siteDomain(url) });
-  if (brand?.slug) return redirect({ href: { pathname: `/brand/${brand.slug}`, query: { from: "known" } }, locale });
+  if (brand?.slug) return redirect({ href: { pathname: `/brand/${brand.slug}`, query: { from: "known" } }, locale }, step(form));
   if (brand && brand.status !== "pending") return failed(form, "brandUnavailable");
 
   // The front page is where a brand says its name.
@@ -137,14 +165,16 @@ export const addBrand = formAction(async (form) => {
     p_id: id, p_status: reading.found?.title ? "extracted" : reading.status, p_reason: reading.gap ?? "",
     p_extracted: reading.found, p_canonical: reading.canonical, p_final: reading.final,
   });
-  if (brand) return sendBrand(id, "-", form);
-  return redirect({ href: `/add/${id}`, locale });
-});
+  // A site that states its own name leaves nothing to ask either.
+  const name = brand ? "-" : reading.found?.siteName;
+  if (name) return sendBrand(id, name, form);
+  return redirect({ href: `/add/${id}`, locale }, step(form));
+}
 
 async function sendBrand(id: string, name: string, form: FormData): Promise<FormState> {
   const status = await call("submit_brand", { p_id: id, p_name: name });
   if (status !== "pending" && status !== "published") return failed(form, "brandUnavailable");
-  return redirect({ href: { pathname: "/brands", query: { from: "sent" } }, locale: await getLocale() });
+  return redirect({ href: { pathname: "/brands", query: { from: "sent" } }, locale: await getLocale() }, step(form));
 }
 
 export const submitBrand = formAction(async (form) => {

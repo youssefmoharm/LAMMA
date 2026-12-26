@@ -5,6 +5,8 @@ import { cache } from "react";
 import { z } from "zod";
 import { Notice } from "@/components/notice";
 import { SectionHeading } from "@/components/section-heading";
+import { BrandOffer } from "@/features/adding/brand-offer";
+import { getUnlistedStore } from "@/features/adding/data";
 import { getProduct, searchProducts } from "@/features/catalogue";
 import { CollectButton } from "@/features/library/collect-button";
 import { Gallery } from "@/features/products/gallery";
@@ -33,6 +35,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
   const others = product.brand?.slug
     ? (await searchProducts(locale, { p_brand: product.brand.slug, p_sort: "newest" }, 5)).items.filter((item) => item.id !== id).slice(0, 4)
     : [];
+  const newStore = product.submissionId ? await getUnlistedStore(product.url) : null;
 
   return (
     <div className="page pt-6 sm:pt-10">
@@ -88,6 +91,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
               <Link href={`/add/${product.submissionId}`} className="inline-flex min-h-11 items-center font-semibold text-brand underline decoration-line decoration-2 underline-offset-[6px] hover:decoration-brand">{t("correct")}</Link>
             </div>
           )}
+          {newStore && <div className="mt-8"><BrandOffer store={newStore} /></div>}
           {product.description && (
             <section className="mt-10">
               <h2 className="text-section font-semibold">{t("description")}</h2>

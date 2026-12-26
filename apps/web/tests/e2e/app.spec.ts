@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 import { expect, register, registerAndSkip, test } from "./support";
 
-const pages = ["home", "discover", "discover?q=sample&max=2000", "discover?q=zzzz", "discover/brands", "brand/sample-sole", "brands", "saved", "collections", "add", "add?text=Look%20at%20this%20https://clear.example/shared", "add/brand", "settings", "settings/interests", "reset-password"];
+const pages = ["home", "discover", "discover?q=sample&max=2000", "discover?q=zzzz", "discover/brands", "brand/sample-sole", "brands", "saved", "collections", "add", "add?text=Nothing%20to%20open%20here", "add/brand", "settings", "settings/interests", "reset-password"];
 
 async function expectSound(page: Page, path: string) {
   await page.goto(path);

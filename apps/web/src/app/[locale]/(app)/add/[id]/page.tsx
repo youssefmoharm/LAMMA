@@ -3,7 +3,8 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { Notice } from "@/components/notice";
 import { PageHeader } from "@/components/page-header";
-import { getBrandNames, getBrandOfStore, getSubmission, type Submission } from "@/features/adding/data";
+import { BrandOffer } from "@/features/adding/brand-offer";
+import { getBrandNames, getBrandOfStore, getSubmission, getUnlistedStore, type Submission } from "@/features/adding/data";
 import { BrandReviewForm, ReviewForm } from "@/features/adding/review-form";
 import { getCategories, getCollections, getProduct } from "@/features/catalogue";
 import { redirect } from "@/i18n/navigation";
@@ -45,6 +46,8 @@ async function ProductReview({ submission }: { submission: Submission }) {
   ]);
   // Staff have checked it since, so there is nothing left to correct here.
   if (product?.isPublished) redirect({ href: `/product/${product.id}`, locale });
+  // A page of many products, most often.
+  const newStore = !details && gap === "not_product" ? await getUnlistedStore(submission.link) : null;
   const images = found.images ?? [];
   const chosen = details ? images.indexOf(details.image_url ?? "") : images.length ? 0 : -1;
   return (
@@ -55,6 +58,7 @@ async function ProductReview({ submission }: { submission: Submission }) {
       {!details && (
         <div className="mb-10 max-w-3xl">
           <Notice tone="neutral">{t(`gap.${gap ?? "none"}`, { store: `\u2068${store}\u2069` })}</Notice>
+          {newStore && <div className="mt-6"><BrandOffer store={newStore} /></div>}
         </div>
       )}
       <ReviewForm
