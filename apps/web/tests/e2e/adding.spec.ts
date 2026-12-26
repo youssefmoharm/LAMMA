@@ -157,6 +157,9 @@ test("another website cannot add anything without a press", async ({ page }) => 
   await expect(page.getByLabel(/^(?:Link|اللينك)$/)).toHaveValue(link);
   await page.waitForLoadState("networkidle");
   await expect(page).toHaveURL(/\/add\?url=/);
+  const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+  expect(violations.map((v) => v.id)).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
   await page.getByRole("main").locator('button[type="submit"]').click();
   await expect(page).toHaveURL(/\/product\//);
 });
