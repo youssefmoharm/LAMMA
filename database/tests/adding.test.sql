@@ -1,4 +1,4 @@
-select plan(70);
+select plan(73);
 
 delete from products; delete from brands; delete from merchants; delete from user_roles; delete from url_submissions; delete from reports;
 
@@ -109,6 +109,16 @@ select finish_submission(pg_temp.id('brand-a'), 'failed', 'blocked', null);
 select is((select slug from find_brand('delta.example')), null, 'a name nobody checked is not shown to others');
 select is((select count(*) from list_brands('Dleta'))::int, 0, 'and the brand is not in their lists');
 select is((select count(*) from suggested_brands(24) where name = 'Dleta')::int, 0, 'or suggestions');
+reset role;
+insert into products (id, brand_id, merchant_id, title, product_url, canonical_url, source, status, published_at)
+  select '30000000-0000-0000-0000-0000000000dd', b.id, m.id, 'Dleta scarf', 'https://delta.example/s', 'https://delta.example/s', 'admin', 'published', now()
+  from brands b, merchants m where b.slug = 'delta-example' limit 1;
+set local role lamma_shopper;
+select is((select count(*) from home_feed(p_limit => 240) where title = 'Dleta scarf') + (select count(*) from search_products('Dleta scarf')), 0::bigint, 'and neither are its products');
+select is((select count(*) from search_products(p_brand => 'delta-example'))::int, 1, 'except on the brand''s own page');
+select pg_temp.become('b');
+select is((select count(*) from home_feed(p_limit => 240) where title = 'Dleta scarf') + (select count(*) from search_products('Dleta scarf')), 2::bigint, 'its followers have them');
+select pg_temp.become('a');
 select is(submit_brand(pg_temp.id('brand-a'), 'Rude name'), 'published', 'a second person joins the same brand');
 select results_eq($$select name from my_brands() where slug = 'delta-example'$$, $$values ('Dleta'::text)$$, 'and cannot rename it');
 insert into ids select 'brand-named', begin_submission('https://delta.example/', 'https://delta.example/', 'paste', 'brand');

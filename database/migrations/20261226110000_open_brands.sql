@@ -19,9 +19,9 @@ update public.brands set status = 'published', listing = 'private'
 
 alter policy "Published brands are public" on public.brands using (status = 'published' and listing = 'public');
 
-create function private.shows_brand(p_brand uuid, p_listing public.brand_listing) returns boolean
+create function private.follows_brand(p_brand uuid) returns boolean
 language sql stable security definer set search_path = '' as $$
-  select p_listing = 'public' or exists (
+  select exists (
     select 1 from public.user_followed_brands
     where brand_id = p_brand and user_id = (select private.viewer_id()));
 $$;
@@ -63,7 +63,7 @@ language sql stable security definer set search_path = '' as $$
   select b.id, b.status, case when known then b.slug end, case when known then b.name end
   from public.brands b
   cross join lateral (
-    select b.status = 'published' and (b.name_confirmed or private.shows_brand(b.id, b.listing)) as known) k
+    select b.status = 'published' and (b.name_confirmed or (b.listing = 'public' or private.follows_brand(b.id))) as known) k
   where lower(p_domain) ~ '^[a-z0-9-]+(\.[a-z0-9-]+)+$' and (
     b.website_domain = lower(p_domain)
     or lower(p_domain) like '%.' || b.website_domain
@@ -135,7 +135,7 @@ language sql stable security definer set search_path = '' as $$
     from public.products p
     left join public.brands b on b.id = p.brand_id and b.status = 'published'
     where p.status = 'published'
-      and (b.id is null or b.slug = p_brand or private.shows_brand(b.id, b.listing))
+      and (b.id is null or b.slug = p_brand or b.listing = 'public' or private.follows_brand(b.id))
       and p.search_text like all (private.search_patterns(p_query))
       and (p_category is null or exists (
         select 1 from public.product_category_links l
@@ -186,7 +186,7 @@ begin
       join public.products p on p.id = l.product_id and p.status = 'published'
       left join public.product_images i on i.product_id = p.id and i.position = 0
       left join public.brands b on b.id = p.brand_id
-      where l.category_id = shop_categories.id and (b.id is null or private.shows_brand(b.id, b.listing))
+      where l.category_id = shop_categories.id and (b.id is null or (b.listing = 'public' or private.follows_brand(b.id)))
       order by i.url is null, i.url = any (used), p.published_at desc
       limit 1;
     if found then
@@ -205,7 +205,7 @@ create or replace function public.list_brands(
 language sql stable security definer set search_path = '' as $$
   select * from private.brand_cards(array(
     select b.id from public.brands b
-    where b.status = 'published' and private.shows_brand(b.id, b.listing)
+    where b.status = 'published' and (b.listing = 'public' or private.follows_brand(b.id))
       and b.search_text like all (private.search_patterns(p_query))
       and (p_origin is null or b.origin_country_code = p_origin)
       and (p_category is null or exists (
@@ -287,3 +287,75 @@ begin
   end if;
   return v_id;
 end $$;
+
+create or replace function public.home_feed(p_at timestamptz default now(), p_limit integer default 24)
+returns setof public.product_card
+language sql stable security definer set search_path = '' as $$
+  with
+  candidates as (
+    select id, brand_id, published_at from public.products
+    where status = 'published' and published_at <= p_at
+      and not exists (
+        select 1 from public.brands b
+        where b.id = products.brand_id and b.listing <> 'public' and not private.follows_brand(b.id))
+      -- Leaves out what is only for the other side. A product filed under
+      -- neither, or both, is for everyone.
+      and ((select public.my_shop_for()) = 'all' or not exists (
+        select 1 from public.product_category_links l
+        join public.product_categories c on c.id = l.category_id
+        where l.product_id = products.id and c.slug in ('men', 'women')
+        having bool_and(c.slug <> (select public.my_shop_for()))))
+    order by published_at desc limit 2000
+  ),
+  saves as (
+    select s.product_id, p.brand_id from public.saved_products s
+    join public.products p on p.id = s.product_id
+    where s.user_id = (select private.viewer_id()) and s.created_at <= p_at
+    order by s.created_at desc limit 200
+  ),
+  brand_saves as (select brand_id, count(*) as n from saves where brand_id is not null group by brand_id),
+  category_signals as (
+    select category_id, max(weight) as weight from (
+      select category_id, 2.0 as weight from public.user_interests
+        where user_id = (select private.viewer_id()) and created_at <= p_at
+      union all
+      select l.category_id, 1.0 from saves join public.product_category_links l using (product_id)
+      union all
+      select l.category_id, 0.5 from public.product_events e
+        join public.product_category_links l using (product_id)
+        where e.user_id = (select private.viewer_id()) and e.created_at between p_at - interval '30 days' and p_at
+    ) as signals group by category_id
+  ),
+  popularity as (
+    select product_id, count(*) as n from public.saved_products
+    where created_at between p_at - interval '30 days' and p_at group by product_id
+  ),
+  scored as (
+    select c.id, c.brand_id, c.published_at,
+      case when f.brand_id is not null then 4.0 else 0 end
+      + coalesce((select max(cs.weight) from public.product_category_links l
+          join category_signals cs using (category_id) where l.product_id = c.id), 0)
+      + 0.5 * least(coalesce(bs.n, 0), 3)
+      + 0.4 * ln(1 + coalesce(pop.n, 0))
+      + 2.0 * exp(-extract(epoch from p_at - c.published_at) / (21 * 86400))
+      - case when exists (select 1 from saves where saves.product_id = c.id) then 5.0 else 0 end
+      as score
+    from candidates c
+    left join public.user_followed_brands f
+      on f.brand_id = c.brand_id and f.user_id = (select private.viewer_id()) and f.created_at <= p_at
+    left join brand_saves bs on bs.brand_id = c.brand_id
+    left join popularity pop on pop.product_id = c.id
+  ),
+  -- Each further product from one brand counts a little less, which is what
+  -- keeps the feed mixed.
+  mixed as (
+    select id, published_at,
+      score - 0.75 * (row_number() over (
+        partition by coalesce(brand_id, id) order by score desc, published_at desc, id) - 1) as score
+    from scored
+  )
+  select * from private.product_cards(array(
+    select id from mixed order by score desc, published_at desc, id
+    limit least(greatest(p_limit, 0), 241)
+  ));
+$$;
