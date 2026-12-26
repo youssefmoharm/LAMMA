@@ -21,7 +21,7 @@ type Props = {
 
 const never = () => () => {};
 
-/** One field for the link, and a button that fills it from the clipboard. */
+/** One field for the link, a button that fills it from the clipboard, and what to do with it. */
 export function LinkForm({ kind, link = "", shared = false, auto = false }: Props) {
   const t = useTranslations();
   const { state, form, error } = useForm(kind === "brand" ? addBrand : addLink);
@@ -41,7 +41,8 @@ export function LinkForm({ kind, link = "", shared = false, auto = false }: Prop
     setRefused(!copied);
     if (!copied) return field.focus();
     field.value = copied.slice(0, 3000);
-    ref.current?.requestSubmit();
+    if (kind === "brand") return ref.current?.requestSubmit();
+    ref.current?.querySelector<HTMLButtonElement>('button[value="brand"]')?.focus();
   };
 
   return (
@@ -65,10 +66,20 @@ export function LinkForm({ kind, link = "", shared = false, auto = false }: Prop
       />
       {state.formError && <Notice tone="danger">{t(`errors.${state.formError}`)}</Notice>}
       {refused && <Notice tone="neutral">{t("add.pasteFailed")}</Notice>}
-      <div className="flex flex-wrap gap-3">
-        <SubmitButton className="min-h-12 max-sm:w-full">{t(kind === "brand" ? "add.brandRead" : "add.read")}</SubmitButton>
-        {canPaste && <PasteButton onPaste={paste}>{t("add.paste")}</PasteButton>}
-      </div>
+      {kind === "brand" ? (
+        <div className="flex flex-wrap gap-3">
+          <SubmitButton className="min-h-12 max-sm:w-full">{t("add.brandRead")}</SubmitButton>
+          {canPaste && <PasteButton onPaste={paste}>{t("add.paste")}</PasteButton>}
+        </div>
+      ) : (
+        <>
+          {canPaste && !link && <PasteButton onPaste={paste}>{t("add.pasteLink")}</PasteButton>}
+          <div role="group" aria-label={t("add.what")} className="grid gap-3 sm:grid-cols-2">
+            <SubmitButton name="as" value="brand" className="min-h-14">{t("add.wholeBrand")}</SubmitButton>
+            <SubmitButton name="as" value="product" variant="secondary" className="min-h-14">{t("add.oneProduct")}</SubmitButton>
+          </div>
+        </>
+      )}
       <Progress />
     </form>
   );

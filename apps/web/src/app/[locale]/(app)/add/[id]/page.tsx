@@ -86,12 +86,14 @@ async function BrandReview({ submission }: { submission: Submission }) {
   const { found, store } = submission;
   // "Nile | Official Store" names the brand first.
   const name = found.siteName ?? found.title?.split(/\s+[|–—·-]\s+/)[0] ?? "";
+  // A site that refuses LAMMA still has a name in its address, which the shopper can correct.
+  const guess = store.split(".").slice(0, -1).filter((part) => !/^(?:com?|net|org)$/.test(part)).at(-1) ?? "";
   return (
     <div className="page">
       <PageHeader title={t("brandTitle")} intro={t(name ? "brandFound" : "brandNotFound", { store: `\u2068${store}\u2069` })}>
         <Source submission={submission} label={t("openSite")} />
       </PageHeader>
-      <BrandReviewForm id={submission.id} name={name} />
+      <BrandReviewForm id={submission.id} name={name || guess} />
     </div>
   );
 }

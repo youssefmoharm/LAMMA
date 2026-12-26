@@ -9,7 +9,7 @@ const unique = () => crypto.randomUUID().slice(0, 8);
 async function paste(page: Page, link: string) {
   await page.goto("/en/add");
   await page.getByLabel("Link", { exact: true }).fill(link);
-  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await page.getByRole("button", { name: "Just this product" }).click();
 }
 /** Opens the details of what was just saved. */
 async function correct(page: Page) {
@@ -129,10 +129,11 @@ test("details, links and photos belong to the person who added them", async ({ p
   }
 });
 
-test("a link shared from another app is added by itself, also after signing in", async ({ page }) => {
+test("a link shared from another app is added, also after signing in", async ({ page }) => {
   const { email } = await registerAndSkip(page);
   const share = () => `/en/add?title=Skirt&text=${encodeURIComponent(`Look! https://clear.example/shared-${unique()}`)}`;
   await page.goto(share());
+  await page.getByRole("button", { name: "Just this product" }).click();
   await expect(page.getByText("Saved to your LAMMA.")).toBeVisible();
   // Going back does not add it again.
   await page.goBack();
@@ -142,9 +143,30 @@ test("a link shared from another app is added by itself, also after signing in",
   await page.goto(share());
   await expect(page).toHaveURL(/\/sign-in\?next=/);
   await signIn(page, email);
+  await page.getByRole("button", { name: "Just this product" }).click();
   await expect(page.getByText("Saved to your LAMMA.")).toBeVisible();
   const manifest = await (await page.request.get("/manifest.webmanifest")).json();
   expect(manifest.share_target).toMatchObject({ action: "/add", method: "GET", params: { text: "text", url: "url" } });
+});
+
+test("any page of a shop brings the whole brand, and then its products need no question", async ({ page }) => {
+  await registerAndSkip(page);
+  const shop = `named-${unique()}.example`;
+  const share = (path: string) => page.goto(`/en/add?text=${encodeURIComponent(`https://${shop}/${path}?fbclid=abc`)}`);
+  await share("collections/summer");
+  await page.getByRole("button", { name: "The whole brand" }).click();
+  await expect(page.getByText("Added to your brands.")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Named Shop" })).toBeVisible();
+  await share("item");
+  await expect(page.getByText("Saved to your LAMMA.")).toBeVisible();
+
+  await page.goto("/en/add");
+  await page.getByLabel("Link", { exact: true }).fill("https://www.facebook.com/somebrand/posts/1");
+  await page.getByRole("button", { name: "The whole brand" }).click();
+  await expect(page.getByText("Many sellers share this site")).toBeVisible();
+  await page.getByLabel("Link", { exact: true }).fill("https://blocked.example/dress");
+  await page.getByRole("button", { name: "The whole brand" }).click();
+  await expect(page.getByLabel("Brand name")).toHaveValue("blocked");
 });
 
 test("another website cannot add anything without a press", async ({ page }) => {
@@ -160,7 +182,7 @@ test("another website cannot add anything without a press", async ({ page }) => 
   const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
   expect(violations.map((v) => v.id)).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
-  await page.getByRole("main").locator('button[type="submit"]').click();
+  await page.getByRole("main").locator('button[value="product"]').click();
   await expect(page).toHaveURL(/\/product\//);
 });
 
@@ -181,7 +203,8 @@ test("paste and add takes the link from the clipboard", async ({ page, context }
   await registerAndSkip(page);
   await page.goto("/en/add");
   await page.evaluate((link) => navigator.clipboard.writeText(link), `https://clear.example/${unique()}`);
-  await page.getByRole("button", { name: "Paste and add" }).click();
+  await page.getByRole("button", { name: "Paste the link" }).click();
+  await page.getByRole("button", { name: "Just this product" }).click();
   await expect(page.getByText("Saved to your LAMMA.")).toBeVisible();
 });
 
@@ -340,7 +363,7 @@ for (const locale of ["en", "ar"] as const) {
     for (const link of [`https://clear.example/${unique()}`, `https://blocked.example/${unique()}`]) {
       await page.goto(`/${locale}/add?link=${encodeURIComponent(link)}`);
       await sound();
-      await page.getByRole("main").locator('button[type="submit"]').click();
+      await page.getByRole("main").locator('button[value="product"]').click();
       await expect(page).toHaveURL(/\/(?:product\/[0-9a-f-]{36}\?from=added|add\/[0-9a-f-]{36})$/);
       await sound();
     }

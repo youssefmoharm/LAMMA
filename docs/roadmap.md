@@ -38,7 +38,7 @@ Moved, because each needs something Phase 2 does not have:
 - [x] Extraction from JSON-LD, Open Graph and basic metadata
 - [x] Preview, editing and manual entry
 - [x] Fetch, check and resize product photos
-- [x] Add a brand by URL, with duplicate matching. Whoever adds it has it at once, and it joins the public lists by itself once three people with confirmed accounts follow it, its site states its name, and no public brand has that name
+- [x] Add a brand by the URL of any page on its site, with duplicate matching. Whoever adds it has it at once, and it joins the public lists by itself once three people with confirmed accounts follow it, its site states its name, and no public brand has that name
 - [x] Admin: extraction failures and reports
 - [x] Android web share target
 - [x] One step: a product's page is saved right away, and corrected later if needed. A site's front page is a brand
