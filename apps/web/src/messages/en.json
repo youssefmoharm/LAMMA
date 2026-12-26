@@ -577,7 +577,7 @@
     "save": "Save to your LAMMA",
     "update": "Save changes",
     "private": "Only you see these details. Our team may check the product and add it to LAMMA for everyone, without your name.",
-    "brandTitle": "Send a brand",
+    "brandTitle": "Add a brand",
     "brandFound": "We found this name on {store}. Correct it if you need to.",
     "brandNotFound": "We couldn't read a name on {store}. Type it below.",
     "brandName": "Brand name",
