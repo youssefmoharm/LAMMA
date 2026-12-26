@@ -8,18 +8,25 @@ const unique = () => crypto.randomUUID().slice(0, 8);
 
 async function paste(page: Page, link: string) {
   await page.goto("/en/add");
-  await page.getByLabel("Product link").fill(link);
-  await page.getByRole("button", { name: "Read this page" }).click();
+  await page.getByLabel("Link", { exact: true }).fill(link);
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+}
+/** Opens the details of what was just saved. */
+async function correct(page: Page) {
+  await expect(page.getByText("Saved to your LAMMA.")).toBeVisible();
+  await page.getByRole("link", { name: "Correct the details" }).click();
+  await expect(page.getByRole("heading", { name: "Correct the details" })).toBeVisible();
 }
 const loaded = (page: Page, selector: string) =>
   expect.poll(() => page.locator(selector).first().evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
 
-test("paste a link, check the details, save, correct, remove and undo", async ({ page }) => {
+test("paste a link and it is saved, then correct, remove and undo", async ({ page }) => {
   test.slow();
   await registerAndSkip(page);
   const link = `https://www.clear.example/skirt-${unique()}?utm_source=ig`;
   await paste(page, `Look at this ${link}`);
-  await expect(page.getByRole("heading", { name: "Check the details" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Pleated linen skirt");
+  await correct(page);
   await expect(page.getByLabel("Product name")).toHaveValue("Pleated linen skirt");
   await expect(page.getByLabel("Brand", { exact: true })).toHaveValue("Sample Linen");
   await expect(page.getByLabel("Price", { exact: true })).toHaveValue("1450");
@@ -35,12 +42,12 @@ test("paste a link, check the details, save, correct, remove and undo", async ({
   await expect(page.getByRole("radio", { name: "Photo 3 of 3" })).toBeChecked();
 
   await page.getByLabel("Product name").fill("");
-  await page.getByRole("button", { name: "Save to your LAMMA" }).click();
+  await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByText("Fill in this field.")).toBeVisible();
   await expect(page.getByRole("radio", { name: "Photo 3 of 3" })).toBeChecked();
   await page.getByLabel("Product name").fill("My linen skirt");
   await page.getByLabel("Category").selectOption({ label: "Women's Fashion" });
-  await page.getByRole("button", { name: "Save to your LAMMA" }).click();
+  await page.getByRole("button", { name: "Save changes" }).click();
 
   const main = page.getByRole("main");
   await expect(main.getByText("Saved to your LAMMA.")).toBeVisible();
@@ -87,6 +94,7 @@ test("a store that refuses, a social post and a short link each get an honest an
   await paste(page, `https://clear.example/private/${unique()}`);
   await expect(page.getByText("asks tools like ours not to read this page")).toBeVisible();
   await paste(page, `https://short.example/${unique()}`);
+  await correct(page);
   await expect(page.getByLabel("Product name")).toHaveValue("Pleated linen skirt");
   await expect(page.getByRole("link", { name: "Open the store page" })).toHaveAttribute("href", /^https:\/\/clear\.example\//);
 
@@ -101,10 +109,10 @@ test("a store that refuses, a social post and a short link each get an honest an
 test("details, links and photos belong to the person who added them", async ({ page, browser }) => {
   await registerAndSkip(page);
   await paste(page, `https://clear.example/${unique()}`);
-  await expect(page.getByRole("heading", { name: "Check the details" })).toBeVisible();
+  await correct(page);
   const review = page.url();
   const found = await page.locator('main img[src*="/photo/found-"]').first().getAttribute("src");
-  await page.getByRole("button", { name: "Save to your LAMMA" }).click();
+  await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page).toHaveURL(/\/product\//);
   const product = page.url();
   const saved = await page.locator('main img[src*="/photo/saved-"]').getAttribute("src");
@@ -121,16 +129,82 @@ test("details, links and photos belong to the person who added them", async ({ p
   }
 });
 
-test("a link shared from another app survives signing in", async ({ page }) => {
+test("a link shared from another app is added by itself, also after signing in", async ({ page }) => {
   const { email } = await registerAndSkip(page);
+  const share = () => `/en/add?title=Skirt&text=${encodeURIComponent(`Look! https://clear.example/shared-${unique()}`)}`;
+  await page.goto(share());
+  await expect(page.getByText("Saved to your LAMMA.")).toBeVisible();
+  // Going back does not add it again.
+  await page.goBack();
+  await expect(page).toHaveURL("/en/home");
+
   await page.context().clearCookies();
-  await page.goto(`/en/add?title=Skirt&text=${encodeURIComponent("Look! https://clear.example/shared-skirt")}`);
+  await page.goto(share());
   await expect(page).toHaveURL(/\/sign-in\?next=/);
   await signIn(page, email);
-  await expect(page.getByLabel("Product link")).toHaveValue("https://clear.example/shared-skirt");
-  await expect(page.getByText("This is the link you shared.")).toBeVisible();
+  await expect(page.getByText("Saved to your LAMMA.")).toBeVisible();
   const manifest = await (await page.request.get("/manifest.webmanifest")).json();
   expect(manifest.share_target).toMatchObject({ action: "/add", method: "GET", params: { text: "text", url: "url" } });
+});
+
+test("another website cannot add anything without a press", async ({ page }) => {
+  await registerAndSkip(page);
+  const link = `https://clear.example/${unique()}`;
+  await page.route("https://elsewhere.example/", (route) =>
+    route.fulfill({ contentType: "text/html", body: `<a href="http://localhost:3000/add?url=${encodeURIComponent(link)}">Win a prize</a>` }));
+  await page.goto("https://elsewhere.example/");
+  await page.getByRole("link", { name: "Win a prize" }).click();
+  await expect(page.getByLabel(/^(?:Link|اللينك)$/)).toHaveValue(link);
+  await page.waitForLoadState("networkidle");
+  await expect(page).toHaveURL(/\/add\?url=/);
+  await page.getByRole("main").locator('button[type="submit"]').click();
+  await expect(page).toHaveURL(/\/product\//);
+});
+
+test("the button for the bookmarks bar carries the page's address", async ({ page, isMobile }) => {
+  test.skip(isMobile, "Phones use the share sheet");
+  await registerAndSkip(page);
+  await page.goto("/en/add");
+  const script = await page.getByText("Add to LAMMA", { exact: true }).and(page.locator("a")).getAttribute("href");
+  const link = `https://clear.example/${unique()}?size=m&color=red`;
+  await page.route("https://clear.example/**", (route) => route.fulfill({ contentType: "text/html", body: "A shop" }));
+  await page.goto(link);
+  await page.evaluate(script!.replace("javascript:", ""));
+  await expect(page.getByLabel(/^(?:Link|اللينك)$/)).toHaveValue(link);
+});
+
+test("paste and add takes the link from the clipboard", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await registerAndSkip(page);
+  await page.goto("/en/add");
+  await page.evaluate((link) => navigator.clipboard.writeText(link), `https://clear.example/${unique()}`);
+  await page.getByRole("button", { name: "Paste and add" }).click();
+  await expect(page.getByText("Saved to your LAMMA.")).toBeVisible();
+});
+
+test("a brand is followed from its front page, from a product, or from a page of products", async ({ page }) => {
+  await registerAndSkip(page);
+  const shop = `named-${unique()}.example`;
+  await paste(page, `https://${shop}/item`);
+  await expect(page.getByText("Saved to your LAMMA.")).toBeVisible();
+  await page.getByRole("button", { name: `Follow \u2068${shop}\u2069` }).click();
+  await expect(page.getByText("Sent. We'll review the brand")).toBeVisible();
+  await expect(page.getByRole("main")).toContainText("Named Shop");
+  await page.goto("/en/saved");
+  await cards(page).getByRole("link").first().click();
+  await expect(page.getByRole("link", { name: "Correct the details" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Follow/ })).toHaveCount(0);
+
+  const second = `named-${unique()}.example`;
+  await paste(page, `${second}/en/?utm_source=ig`);
+  await expect(page.getByText("Sent. We'll review the brand")).toBeVisible();
+  await expect(page.getByRole("main")).toContainText(second);
+
+  const third = `named-${unique()}.example`;
+  await paste(page, `https://${third}/collections/all`);
+  await expect(page.getByText("doesn't look like a product")).toBeVisible();
+  await page.getByRole("button", { name: /^Follow/ }).click();
+  await expect(page.getByRole("main")).toContainText(third);
 });
 
 test("send a brand, have staff publish it, and find it followed", async ({ page, browser }) => {
@@ -194,8 +268,9 @@ test("staff turn a shopper's link into a product for everyone", async ({ page, b
   const path = `clear.example/${unique()}`;
   await registerAndSkip(page);
   await paste(page, `https://${path}`);
+  await correct(page);
   await page.getByLabel("Product name").fill("Shopper's own words");
-  await page.getByRole("button", { name: "Save to your LAMMA" }).click();
+  await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page).toHaveURL(/\/product\//);
 
   const staff = await (await browser.newContext({ baseURL: "http://localhost:3000" })).newPage();
@@ -247,8 +322,9 @@ for (const locale of ["en", "ar"] as const) {
     };
     for (const link of [`https://clear.example/${unique()}`, `https://blocked.example/${unique()}`]) {
       await page.goto(`/${locale}/add?link=${encodeURIComponent(link)}`);
+      await sound();
       await page.getByRole("main").locator('button[type="submit"]').click();
-      await expect(page).toHaveURL(/\/add\/[0-9a-f-]{36}$/);
+      await expect(page).toHaveURL(/\/(?:product\/[0-9a-f-]{36}\?from=added|add\/[0-9a-f-]{36})$/);
       await sound();
     }
     await page.locator('input[name="title"]').fill(locale === "ar" ? "جيبة كتان" : "Linen skirt");
@@ -256,7 +332,7 @@ for (const locale of ["en", "ar"] as const) {
     await expect(page).toHaveURL(/\/product\//);
     await sound();
     await page.goto(`/${locale}/saved`);
-    await expect(cards(page)).toHaveCount(1);
+    await expect(cards(page)).toHaveCount(2);
     await sound();
   });
 }

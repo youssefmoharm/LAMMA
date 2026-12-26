@@ -6,6 +6,7 @@ import { ButtonLink } from "@/components/button";
 import { LocaleSwitch } from "@/components/locale-switch";
 import { BrandLockup } from "@/components/logo";
 import { LibraryProvider } from "@/features/library/library-provider";
+import { InstallListener } from "@/features/shell/install";
 import { DesktopNav, MobileNav } from "@/features/shell/nav-links";
 import { Link, redirect } from "@/i18n/navigation";
 import { requireViewer } from "@/lib/viewer";
@@ -16,6 +17,7 @@ export default async function AppLayout({ children }: LayoutProps<"/[locale]">) 
   const t = await getTranslations();
   return (
     <LibraryProvider>
+      <InstallListener />
       <a href="#content" className="sr-only z-30 rounded-md bg-brand px-4 py-3 text-on-brand focus:not-sr-only focus:fixed focus:start-4 focus:top-4">
         {t("common.skipToContent")}
       </a>

@@ -4,6 +4,7 @@ import type { Json } from "@lamma/database/types";
 import { z } from "zod";
 import type { Extracted } from "@/lib/links/extract";
 import type { FailureReason } from "@/lib/links/safe-fetch";
+import { isSharedSite } from "@/lib/links/sites";
 import { asViewer, call } from "@/lib/session";
 
 /** Why the review page has gaps. Null means everything was read. */
@@ -64,4 +65,13 @@ export async function getBrandNames(): Promise<string[]> {
 export async function getBrandOfStore(store: string): Promise<string | null> {
   const [brand] = await call("find_brand", { p_domain: store });
   return brand?.name ?? null;
+}
+
+/** The shop behind a link, if it could be a brand that nobody has sent to LAMMA yet. */
+export async function getUnlistedStore(link: string): Promise<string | null> {
+  const url = new URL(link);
+  if (isSharedSite(url)) return null;
+  const store = siteDomain(url);
+  const [brand] = await call("find_brand", { p_domain: store });
+  return brand ? null : store;
 }

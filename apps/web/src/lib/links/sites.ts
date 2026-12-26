@@ -8,6 +8,9 @@ const social = under("facebook\\.com|fb\\.com|fb\\.me|fb\\.watch|instagram\\.com
 // Many sellers share these, so the address does not identify one brand.
 const shared = under("amazon\\.[a-z.]+|noon\\.com|jumia\\.[a-z.]+|ebay\\.[a-z.]+|etsy\\.com|aliexpress\\.com|trendyol\\.com|temu\\.com|linktr\\.ee|myshopify\\.com|google\\.[a-z.]+");
 
+/** The front page of a site, in any language. That is a shop and not one of its products. */
+export const isFrontPage = (url: URL): boolean => /^\/(?:[a-z]{2}(?:-[a-z]{2})?\/?)?$/i.test(url.pathname);
+
 export const isSocial = (url: URL): boolean => social.test(siteDomain(url));
 /** A site that cannot stand for a brand. One shop on a shared host, like x.myshopify.com, can. */
 export const isSharedSite = (url: URL): boolean =>
