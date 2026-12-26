@@ -4,6 +4,33 @@ import { after } from "next/server";
 import { createTransport } from "nodemailer";
 import { env } from "./env";
 
+const transport = createTransport(env.smtpUrl);
+
+/** The sender. A name alone goes with the address that signs in to the mail server, as Gmail requires. */
+const from = env.mailFrom.includes("@")
+  ? env.mailFrom
+  : { name: env.mailFrom, address: decodeURIComponent(new URL(env.smtpUrl).username) };
+
+const minute = 60_000;
+let checked = { works: false, until: 0 };
+
+/**
+ * Whether the mail server lets LAMMA in. Asked before promising anybody an
+ * email, and never about the address, so the answer gives nobody away.
+ */
+export async function canSendEmail(): Promise<boolean> {
+  if (checked.until > Date.now()) return checked.works;
+  try {
+    await transport.verify();
+    checked = { works: true, until: Date.now() + 5 * minute };
+  } catch (error) {
+    const { code, responseCode } = error as { code?: string; responseCode?: number };
+    console.error("Email sender not working", { code, responseCode });
+    checked = { works: false, until: Date.now() + minute / 4 };
+  }
+  return checked.works;
+}
+
 type Letter = { lang: string; brand: string; title: string; text: string; action: string; link: string; note: string };
 
 // Mail apps ignore stylesheets, so the brand colors are written out here.
@@ -48,8 +75,8 @@ export async function sendEmail(kind: "confirm" | "reset" | "taken", to: string,
   };
   after(async () => {
     try {
-      await createTransport(env.smtpUrl).sendMail({
-        from: env.mailFrom,
+      await transport.sendMail({
+        from,
         to,
         subject: t("subject"),
         html: html(letter),

@@ -231,6 +231,21 @@ test("guessing a password stops after ten tries", async ({ page }) => {
   await expect(page.getByText("Too many attempts.")).toBeVisible();
 });
 
+test("asking for one confirmation email after another stops, and says why", async ({ page }) => {
+  const email = newEmail();
+  await signUp(page, email);
+  await page.goto("/en/sign-in");
+  await signIn(page, email);
+  const again = page.getByRole("button", { name: "Send it again" });
+  for (let count = 2; count <= 5; count += 1) {
+    await again.click();
+    await readMail(page.request, email, count);
+  }
+  await expect(again).toBeEnabled();
+  await again.click();
+  await expect(page.getByText("We've sent several emails to this address.")).toBeVisible();
+});
+
 test("form mistakes are explained beside the field and input is kept", async ({ page }) => {
   await page.goto("/en/sign-up");
   await page.getByLabel("Email", { exact: true }).fill("not-an-email");
