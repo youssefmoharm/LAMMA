@@ -348,6 +348,23 @@
     "photo": "Photo {number} of {total}",
     "priceAdded": "The price when you added it, {date}"
   },
+  "stores": {
+    "title": "From brands you follow",
+    "shopFor": "Show me",
+    "men": "Men",
+    "women": "Women",
+    "all": "Everything",
+    "filter": "Brand",
+    "allBrands": "All brands",
+    "priceFrom": "From",
+    "opensStore": "(opens {brand}'s site in a new tab)",
+    "nothing": "These stores have nothing in stock right now.",
+    "nothingMen": "We found nothing marked as men's here. Try Everything.",
+    "nothingWomen": "We found nothing marked as women's here. Try Everything.",
+    "failed": "These sites aren't answering right now. Try again in a few minutes, or go straight to them:",
+    "none": "These brands don't offer their products to apps like LAMMA. See them on their own sites:",
+    "saveLimit": "You've saved a lot in a short time. Wait a few minutes, then try again."
+  },
   "productPage": {
     "new": "New arrival",
     "availability": "Availability",

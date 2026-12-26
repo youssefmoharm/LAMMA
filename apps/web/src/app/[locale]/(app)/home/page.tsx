@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
+import { Suspense } from "react";
 import { ButtonLink } from "@/components/button";
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
@@ -7,14 +8,20 @@ import { SectionHeading } from "@/components/section-heading";
 import { ShowMore } from "@/components/show-more";
 import { BrandGrid } from "@/features/brands/brand-card";
 import { countFollowedBrands, getHomeFeed, getInterestIds, getSuggestedBrands } from "@/features/catalogue";
-import { ProductGrid } from "@/features/products/product-grid";
-import { readCount, readQuery, type RawQuery } from "@/lib/query";
+import { CardsSkeleton, ProductGrid } from "@/features/products/product-grid";
+import { getMyStores, getShopFor } from "@/features/stores/data";
+import { shelfCount, Shelves, StoreFilter } from "@/features/stores/shelves";
+import { ShopForSwitch } from "@/features/stores/shop-for-switch";
+import { readCount, readQuery, type Query, type RawQuery } from "@/lib/query";
 import { requireViewer } from "@/lib/viewer";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("nav");
   return { title: t("home") };
 }
+
+/** Stores are read while the page loads. */
+export const maxDuration = 30;
 
 /** Products shown before the brand suggestions break up the feed. */
 const opening = 9;
@@ -29,29 +36,47 @@ function feedTime(value: string | undefined): string {
 export default async function HomePage({ searchParams }: { searchParams: Promise<RawQuery> }) {
   const raw = await searchParams;
   const count = readCount(raw);
-  const at = feedTime(readQuery(raw, ["at"]).at);
-  const [viewer, locale, t] = await Promise.all([requireViewer(), getLocale(), getTranslations("home")]);
-  const [feed, suggestions, interestIds, followed] = await Promise.all([
+  const query = readQuery(raw, ["at", "brand"]);
+  const at = feedTime(query.at);
+  const [viewer, locale, t, tStores] = await Promise.all([requireViewer(), getLocale(), getTranslations("home"), getTranslations("stores")]);
+  const [feed, suggestions, interestIds, followed, stores, shopFor] = await Promise.all([
     getHomeFeed(locale, at, count),
     getSuggestedBrands(locale),
     getInterestIds(),
     countFollowedBrands(),
+    getMyStores(locale),
+    getShopFor(),
   ]);
-  const personal = followed > 0 || interestIds.length > 0;
+  const chosen = stores.find((store) => store.id === query.brand) ?? null;
+  const shown = chosen ? [chosen] : stores;
+  const shelfQuery: Query = chosen ? { brand: chosen.id } : {};
+  const personal = followed > 0 || stores.length > 0 || interestIds.length > 0;
 
   return (
     <div className="page">
       <PageHeader
         title={viewer.displayName ? t("greeting", { name: `\u2068${viewer.displayName}\u2069` }) : t("greetingNoName")}
-        intro={feed.items.length ? t(personal ? "introPersonal" : "introNew") : undefined}
+        intro={feed.items.length || stores.length ? t(personal ? "introPersonal" : "introNew") : undefined}
       >
         {feed.items.length > 0 && (
           <ButtonLink href="/settings/interests" variant="quiet">{t(interestIds.length ? "editInterests" : "pickInterests")}</ButtonLink>
         )}
       </PageHeader>
+      {stores.length > 0 && (
+        <section className="mb-16">
+          <div className="mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+            <h2 className="display text-title">{tStores("title")}</h2>
+            <ShopForSwitch value={shopFor} />
+          </div>
+          <StoreFilter stores={stores} chosen={chosen?.id ?? null} />
+          <Suspense key={`${shopFor} ${chosen?.id}`} fallback={<CardsSkeleton />}>
+            <Shelves stores={shown} shopFor={shopFor} count={readCount(raw, shelfCount)} query={shelfQuery} />
+          </Suspense>
+        </section>
+      )}
       {feed.items.length ? (
-        <ProductGrid products={feed.items.slice(0, opening)} lead first />
-      ) : (
+        <ProductGrid products={feed.items.slice(0, opening)} lead first={stores.length === 0} />
+      ) : stores.length === 0 && (
         <EmptyState title={t("emptyTitle")} text={t("emptyText")}>
           <ButtonLink href="/settings/interests">{t(interestIds.length ? "editInterests" : "pickInterests")}</ButtonLink>
         </EmptyState>
@@ -69,7 +94,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
           <ProductGrid products={feed.items.slice(opening)} />
         </>
       )}
-      <ShowMore query={{ at }} shown={count} hasMore={feed.hasMore} />
+      <ShowMore query={{ at, ...shelfQuery }} shown={count} hasMore={feed.hasMore} />
     </div>
   );
 }

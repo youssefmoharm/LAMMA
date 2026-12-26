@@ -13,14 +13,20 @@ function Label() {
 }
 
 /** The count lives in the address, so Back returns to the same place in the list. */
-export function ShowMore({ query, shown, hasMore }: { query: Query; shown: number; hasMore: boolean }) {
+export function ShowMore({ query, shown, hasMore, name = "n" }: {
+  query: Query;
+  shown: number;
+  hasMore: boolean;
+  /** Where the count is kept, for a page with two lists. */
+  name?: string;
+}) {
   const t = useTranslations("common");
   const pathname = usePathname();
   if (!hasMore) return null;
   return (
     <div className="mt-14 flex justify-center">
       {shown < maxItems ? (
-        <Link href={{ pathname, query: { ...query, n: String(shown + pageSize) } }} replace scroll={false} prefetch={false} className={buttonStyles("secondary", "min-w-48")}>
+        <Link href={{ pathname, query: { ...query, [name]: String(shown + pageSize) } }} replace scroll={false} prefetch={false} className={buttonStyles("secondary", "min-w-48")}>
           <Label />
         </Link>
       ) : (

@@ -14,12 +14,19 @@ type Props = {
   compact?: boolean;
   dimmed?: boolean;
 };
+const at = (photo: string, width: number): string => {
+  if (!photo.startsWith("https://")) return `/photo/${photo}?w=${width}`;
+  const url = new URL(photo);
+  url.searchParams.set("width", String(width));
+  return url.toString();
+};
 type Shape = "loading" | "tall" | "wide" | "failed";
 
 /**
  * A merchant's own photo inside a frame of fixed shape. Tall photos fill the
  * frame; square and wide ones are shown whole, so a shoe never loses its toe.
- * `photo` is a key for LAMMA's /photo address, which fetches, checks and resizes it.
+ * `photo` is a key for LAMMA's /photo address, which fetches, checks and resizes
+ * it, or the https address of a store's own photo server, which resizes too.
  */
 export function ProductImage({ photo, sizes = "(min-width: 64rem) 25vw, 50vw", alt = "", eager = false, compact = false, dimmed = false }: Props) {
   const t = useTranslations("products");
@@ -43,8 +50,9 @@ export function ProductImage({ photo, sizes = "(min-width: 64rem) 25vw, 50vw", a
         if (image?.complete && shape === "loading") settle(image);
       }}
       sizes={sizes}
-      srcSet={photoWidths.map((width) => `/photo/${photo}?w=${width} ${width}w`).join(", ")}
-      src={`/photo/${photo}?w=800`}
+      srcSet={photoWidths.map((width) => `${at(photo, width)} ${width}w`).join(", ")}
+      src={at(photo, 800)}
+      referrerPolicy="no-referrer"
       alt={alt}
       loading={eager ? "eager" : "lazy"}
       fetchPriority={eager ? "high" : undefined}

@@ -52,6 +52,14 @@ The app logs in as `lamma_app`, which can reach only the `accounts` schema. For 
 
 **Sharing never fetches by itself.** Another app can open the add page with a link in it. The shopper still presses the button.
 
+**Followed brands are read live, not copied.** Home asks each followed brand's store for its products through the catalogue that Shopify stores publish for shopping apps (`src/lib/stores/catalogue.ts`). Shopify's rules let an app show those products, keep prices for ten minutes, and not build a lasting copy, so pages are cached for ten minutes and nothing reaches the database until a shopper saves something. It works for a brand nobody has reviewed yet, for its followers only.
+
+**No catalogue means a link, not scraping.** A brand whose site offers no catalogue shows as a link to that site. LC Waikiki's terms forbid commercial copying, so its products need the company's permission or a partner feed.
+
+**Stores can check who is asking.** Requests to stores are signed (Web Bot Auth). The key is derived from `AUTH_SECRET`, and its public half is at `/.well-known/http-message-signatures-directory`. Registering that address with Shopify gives higher limits and has not been done.
+
+**Men's or women's is what the store says.** The title decides, then the store's own sections. A product that says neither appears under "Everything" only.
+
 **List state lives in the address.** Search, filters and length survive opening a product and going back.
 
 ## Known limits
