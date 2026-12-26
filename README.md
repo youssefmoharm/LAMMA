@@ -13,8 +13,8 @@ Phases 1 (foundation), 2 (core shopping) and 3 (adding products) are built. Phas
 | Path | Contents |
 | --- | --- |
 | `apps/web` | Next.js web app |
-| `packages/core` | Brand geometry, validation rules and database types, shared with the future mobile app |
-| `supabase` | Migrations, access tests, email templates, local configuration |
+| `packages/core` | Brand geometry, and validation rules, shared with the future mobile app |
+| `database` | Migrations, access tests, generated types, the local server and its commands |
 | `docs` | [Architecture](docs/architecture.md), [design system](docs/design-system.md), [roadmap](docs/roadmap.md) |
 
 ## Run it locally
@@ -23,12 +23,11 @@ You need Node 22 or later, pnpm 10 and Docker.
 
 ```sh
 pnpm install
-pnpm db:start                                  # local Supabase; prints its keys
-cp apps/web/.env.example apps/web/.env.local   # paste the publishable key
-pnpm dev                                       # http://localhost:3000
+pnpm db:start   # Postgres and a mailbox; writes apps/web/.env.local
+pnpm dev        # http://localhost:3000
 ```
 
-Emails sent locally, such as sign-up confirmation, appear at http://127.0.0.1:54324. The "Sample" brands and products and a local administrator (`admin@lamma.test`, password `local-admin-only`) come from `supabase/seed.sql`, which never runs on a hosted project.
+Emails sent locally, such as sign-up confirmation, appear at http://127.0.0.1:54324. The "Sample" brands and products and a local administrator (`admin@lamma.test`, password `local-admin-only`) come from `database/seed.sql`, which only runs on the local database.
 
 ## Checks
 
@@ -42,14 +41,25 @@ After changing a migration, run `pnpm db:reset && pnpm db:types`. After changing
 
 ## Going live
 
-1. Create a hosted Supabase project, then `supabase link` and `supabase db push`. Do not seed it.
-2. In Supabase Auth, set the site URL, copy both email templates and their subjects, require email confirmation, set the minimum password length to 8, and add an SMTP provider. The built-in mailer is for testing only.
-3. For Google sign-in, add its credentials in Supabase, allow `https://<domain>/auth/callback`, and set `NEXT_PUBLIC_GOOGLE_AUTH=true`.
-4. Create a Vercel project with `apps/web` as its root and set the variables from `.env.example`.
-5. Set up visitor address forwarding for sign-in limits. See the known limits in [docs/architecture.md](docs/architecture.md).
-6. Sign up on the live site, then make yourself the first administrator in the Supabase SQL editor. After that, manage staff under Account, Open admin.
+Hosting is Neon for the database and Vercel for the site. Both have free plans that need no card. What the free plans allow is in [docs/architecture.md](docs/architecture.md#known-limits).
+
+1. Create a Neon project on Postgres 18 in Frankfurt, with a database called `lamma` and an owner called `lamma_owner`. In a terminal, set `DATABASE_OWNER_URL` to its direct address, the one without `-pooler`. Keep that address out of the app and out of every file.
+2. Run `pnpm db:migrate`, then `pnpm db:app-login`. The second gives the app its own limited login and prints the `DATABASE_URL` to use. Running it again replaces the password.
+3. Create a Vercel project with `apps/web` as its root and set these:
+
+   | Variable | Value |
+   | --- | --- |
+   | `DATABASE_URL` | What step 2 printed |
+   | `AUTH_SECRET` | `openssl rand -base64 32`. Changing it signs everyone out |
+   | `SMTP_URL`, `MAIL_FROM` | A real mail sender. Nobody can confirm an account without one |
+   | `NEXT_PUBLIC_SITE_URL` | `https://<domain>`, without a trailing slash |
+   | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Optional. In Google Cloud, allow the redirect address `https://<domain>/api/auth/callback/google` |
+
+4. Sign up on the live site, then make yourself the first administrator in Neon's SQL editor. After that, manage staff under Account, Open admin.
 
    ```sql
    insert into public.user_roles (user_id, role)
-   select id, 'admin' from auth.users where email = 'you@example.com';
+   select id, 'admin' from accounts.users where email = 'you@example.com';
    ```
+
+The sample shop is never added to a hosted database.

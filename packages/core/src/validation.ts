@@ -11,11 +11,7 @@ const reservedUsernames = new Set([
 
 export const emailSchema = z.string().trim().toLowerCase().max(254, "email").pipe(z.email("email"));
 
-// bcrypt ignores input past 72 bytes, so longer passwords are refused, not cut.
-export const newPasswordSchema = z
-  .string()
-  .min(8, "passwordShort")
-  .refine((value) => new TextEncoder().encode(value).length <= 72, "passwordLong");
+export const newPasswordSchema = z.string().min(8, "passwordShort").max(128, "passwordLong");
 
 export const usernameSchema = z
   .string()

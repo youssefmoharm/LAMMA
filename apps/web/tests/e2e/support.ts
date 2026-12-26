@@ -1,4 +1,12 @@
-import { expect, type APIRequestContext, type Page } from "@playwright/test";
+import { randomInt } from "node:crypto";
+import { test as base, expect, type APIRequestContext, type Page } from "@playwright/test";
+
+export { expect };
+/** Every test comes from a network of its own, so the limits on tries never add up across tests. */
+export const test = base.extend({
+  // Playwright reads the names out of the braces.
+  extraHTTPHeaders: async ({}, provide) => provide({ "X-Forwarded-For": `10.${randomInt(256)}.${randomInt(256)}.${randomInt(256)}` }),
+});
 
 const mailpit = "http://127.0.0.1:54324/api/v1";
 export const password = "a-good-long-password";
@@ -52,4 +60,18 @@ export async function signIn(page: Page, email: string, secret = password) {
   await page.getByLabel("Email", { exact: true }).fill(email);
   await page.getByLabel("Password", { exact: true }).fill(secret);
   await page.getByRole("button", { name: "Sign in" }).click();
+}
+
+type Person = { sub: string; email: string; name: string; email_verified?: boolean };
+
+/** Stands in for Google's page. The code it hands back says who signed in, for fake-stores.mjs to read. */
+export async function asGoogle(page: Page, person: Person) {
+  await page.context().route("https://accounts.google.com/**", (route) => {
+    const asked = new URL(route.request().url()).searchParams;
+    const claims = { email_verified: true, nonce: asked.get("nonce") ?? undefined, ...person };
+    const back = new URL(asked.get("redirect_uri")!);
+    back.searchParams.set("state", asked.get("state")!);
+    back.searchParams.set("code", Buffer.from(JSON.stringify(claims)).toString("base64url"));
+    return route.fulfill({ contentType: "text/html", body: `<a href="${back.toString().replaceAll("&", "&amp;")}">Continue as ${person.name}</a>` });
+  });
 }

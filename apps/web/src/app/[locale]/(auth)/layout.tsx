@@ -1,12 +1,14 @@
 import { symbol } from "@lamma/core/brand";
-import { useTranslations } from "next-intl";
-import { Suspense, type ReactNode } from "react";
+import { getTranslations } from "next-intl/server";
+import { Suspense } from "react";
 import { LocaleSwitch } from "@/components/locale-switch";
 import { BrandLockup } from "@/components/logo";
 import { Link } from "@/i18n/navigation";
+import { fixLocale } from "@/i18n/static-locale";
 
-export default function AuthLayout({ children }: { children: ReactNode }) {
-  const t = useTranslations("common");
+export default async function AuthLayout({ children, params }: LayoutProps<"/[locale]">) {
+  await fixLocale(params);
+  const t = await getTranslations("common");
   return (
     <div className="grid min-h-svh lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
       <div className="flex flex-col px-5 pb-10 sm:px-10">

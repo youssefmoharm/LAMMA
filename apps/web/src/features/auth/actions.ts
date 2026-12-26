@@ -1,127 +1,144 @@
 "use server";
 
-import {
-  emailSchema,
-  fieldErrors,
-  newPasswordSchema,
-  signInSchema,
-  signUpSchema,
-} from "@lamma/core/validation";
+import { emailSchema, newPasswordSchema, signInSchema, signUpSchema } from "@lamma/core/validation";
+import { isAPIError } from "better-auth/api";
+import { verifyJWT } from "better-auth/crypto";
 import { getLocale } from "next-intl/server";
+import { headers } from "next/headers";
 import { redirect as redirectExternal } from "next/navigation";
+import { after } from "next/server";
 import { z } from "zod";
 import { redirect } from "@/i18n/navigation";
-import type { ErrorKey, FormState } from "@/lib/action-state";
+import { auth } from "@/lib/auth";
+import { forgetUnconfirmed, openedHere, rememberNewAccount, tidy } from "@/lib/auth/accounts";
+import { forgetGuesses, mayEmail, mayGuess } from "@/lib/auth/limits";
 import { env } from "@/lib/env";
+import { failed, formAction, invalid, text, wrong } from "@/lib/form";
 import { safeNext } from "@/lib/safe-next";
-import { createClient } from "@/lib/supabase/server";
-import { authFailure } from "./errors";
+import { getSession } from "@/lib/session";
 
-const text = (form: FormData, name: string) => {
-  const value = form.get(name);
-  return typeof value === "string" ? value : "";
-};
-const invalid = (error: z.ZodError, values: Record<string, string>): FormState => ({
-  status: "error",
-  fieldErrors: fieldErrors(error) as Record<string, ErrorKey>,
-  values,
-});
+/** Returns the library's reason for saying no, or null. Anything that broke is thrown on. */
+async function refusal(work: Promise<unknown>): Promise<string | null> {
+  try {
+    await work;
+    return null;
+  } catch (error) {
+    if (!isAPIError(error) || error.statusCode >= 500) throw error;
+    return error.body?.code ?? "UNKNOWN";
+  }
+}
 
-export async function signUp(_: FormState, form: FormData): Promise<FormState> {
-  const values = { displayName: text(form, "displayName"), email: text(form, "email") };
-  const parsed = signUpSchema.safeParse({ ...values, password: text(form, "password") });
-  if (!parsed.success) return invalid(parsed.error, values);
-
-  const supabase = await createClient();
-  const { data, error } = await supabase.auth.signUp({
-    email: parsed.data.email,
-    password: parsed.data.password,
-    options: { data: { locale: await getLocale(), display_name: parsed.data.displayName } },
+export const signUp = formAction(async (form) => {
+  const parsed = signUpSchema.safeParse({
+    displayName: text(form, "displayName"),
+    email: text(form, "email"),
+    password: text(form, "password"),
   });
+  if (!parsed.success) return invalid(parsed.error, form);
+  const { displayName: name, email, password } = parsed.data;
+  if (!(await mayEmail(email))) return failed(form, "rateLimit");
+  await forgetUnconfirmed(email);
+  const { user } = await auth.api.signUpEmail({ body: { name, email, password, locale: await getLocale() } });
+  await rememberNewAccount(user.id);
   // The same reply whether or not the address is taken, so that this form
   // cannot be used to find out who has an account.
-  if (error && error.code !== "user_already_exists") return authFailure(error, values);
-  // Only when email confirmation is switched off in Supabase.
-  if (data.session) return redirect({ href: "/onboarding", locale: await getLocale() });
-  return { status: "success", values: { email: parsed.data.email } };
-}
+  return { status: "success", values: { email } };
+});
 
-export async function resendConfirmation(_: FormState, form: FormData): Promise<FormState> {
-  const email = emailSchema.safeParse(text(form, "email"));
-  if (!email.success) return invalid(email.error, {});
-  const supabase = await createClient();
-  const { error } = await supabase.auth.resend({ type: "signup", email: email.data });
-  return error ? authFailure(error) : { status: "success" };
-}
+export const resendConfirmation = formAction(async (form) => {
+  const parsed = z.object({ email: emailSchema }).safeParse({ email: text(form, "email") });
+  if (!parsed.success) return invalid(parsed.error, form);
+  if (!(await mayEmail(parsed.data.email))) return failed(form, "rateLimit");
+  await auth.api.sendVerificationEmail({ body: parsed.data });
+  return { status: "success" };
+});
 
-export async function signIn(_: FormState, form: FormData): Promise<FormState> {
-  const values = { email: text(form, "email") };
-  const parsed = signInSchema.safeParse({ ...values, password: text(form, "password") });
-  if (!parsed.success) return invalid(parsed.error, values);
-
-  const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword(parsed.data);
-  if (error?.code === "email_not_confirmed") {
-    return { status: "error", values: { email: parsed.data.email, unconfirmed: "true" } };
+/**
+ * Confirms the address, then signs in if the account was opened in this very
+ * browser. Anywhere else the password is still needed: a stranger may have
+ * opened the account, and would go on knowing the way in.
+ */
+export async function confirmEmail(form: FormData): Promise<void> {
+  const locale = await getLocale();
+  const token = text(form, "token");
+  const link = await verifyJWT<{ userId?: string }>(token, env.authSecret);
+  if (!link?.userId || (await refusal(auth.api.verifyEmail({ query: { token } })))) {
+    return redirect({ href: "/confirm", locale });
   }
-  if (error) return authFailure(error, values);
-  return redirect({ href: safeNext(form.get("next")), locale: await getLocale() });
+  if (!(await openedHere(link.userId))) {
+    return redirect({ href: { pathname: "/sign-in", query: { confirmed: "1" } }, locale });
+  }
+  await auth.api.startSession({ body: { userId: link.userId }, headers: await headers() });
+  return redirect({ href: "/onboarding", locale });
 }
+
+export const signIn = formAction(async (form) => {
+  const parsed = signInSchema.safeParse({ email: text(form, "email"), password: text(form, "password") });
+  if (!parsed.success) return invalid(parsed.error, form);
+  const { email } = parsed.data;
+  if (!(await mayGuess(email))) return failed(form, "rateLimit");
+  const reason = await refusal(auth.api.signInEmail({ body: parsed.data, headers: await headers() }));
+  if (reason === "EMAIL_NOT_VERIFIED") return { status: "error", values: { email, unconfirmed: "true" } };
+  if (reason) return failed(form, "credentials");
+  await forgetGuesses(email);
+  after(tidy);
+  return redirect({ href: safeNext(form.get("next")), locale: await getLocale() });
+});
 
 export async function signInWithGoogle(form: FormData): Promise<void> {
   const locale = await getLocale();
-  const callback = new URL("/auth/callback", env.siteUrl);
-  callback.searchParams.set("next", `/${locale}${safeNext(form.get("next"))}`);
-  const supabase = await createClient();
-  const { data, error } = await supabase.auth.signInWithOAuth({
-    provider: "google",
-    options: { redirectTo: callback.toString() },
+  if (!env.google) return redirect({ href: "/sign-in?error=oauth", locale });
+  const page = (path: string) => new URL(`/${locale}${path}`, env.siteUrl).toString();
+  const { url } = await auth.api.signInSocial({
+    body: { provider: "google", callbackURL: page(safeNext(form.get("next"))), errorCallbackURL: page("/sign-in") },
+    headers: await headers(),
   });
-  if (error || !data.url) return redirect({ href: "/sign-in?error=oauth", locale });
-  redirectExternal(data.url);
+  redirectExternal(url!);
 }
 
-export async function requestPasswordReset(_: FormState, form: FormData): Promise<FormState> {
-  const values = { email: text(form, "email") };
-  const parsed = z.object({ email: emailSchema }).safeParse(values);
-  if (!parsed.success) return invalid(parsed.error, values);
-  const supabase = await createClient();
-  const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email);
-  if (error) return authFailure(error, values);
-  return { status: "success", values: { email: parsed.data.email } };
-}
+export const requestPasswordReset = formAction(async (form) => {
+  const parsed = z.object({ email: emailSchema }).safeParse({ email: text(form, "email") });
+  if (!parsed.success) return invalid(parsed.error, form);
+  if (!(await mayEmail(parsed.data.email))) return failed(form, "rateLimit");
+  await auth.api.requestPasswordReset({ body: parsed.data });
+  return { status: "success", values: parsed.data };
+});
 
-/**
- * Spends a link from an email. This runs on a button press, not on page load,
- * because mail scanners open links and would use them up first.
- */
-export async function confirmEmailLink(form: FormData): Promise<void> {
-  const locale = await getLocale();
-  const recovery = form.get("type") === "recovery";
-  const supabase = await createClient();
-  const { error } = await supabase.auth.verifyOtp({
-    token_hash: text(form, "token_hash"),
-    type: recovery ? "recovery" : "email",
-  });
-  if (error) {
-    const type = recovery ? "recovery" : "email";
-    return redirect({ href: { pathname: "/confirm", query: { type, expired: "1" } }, locale });
-  }
-  return redirect({ href: recovery ? "/reset-password" : "/onboarding", locale });
-}
-
-export async function resetPassword(_: FormState, form: FormData): Promise<FormState> {
+/** Spends a reset link. The library signs every device out, and this one is signed in again. */
+export const resetPassword = formAction(async (form) => {
   const parsed = z.object({ password: newPasswordSchema }).safeParse({ password: text(form, "password") });
-  if (!parsed.success) return invalid(parsed.error, {});
-  const supabase = await createClient();
-  const { error } = await supabase.auth.updateUser({ password: parsed.data.password });
-  if (error) return authFailure(error);
-  await supabase.auth.signOut({ scope: "others" });
-  return redirect({ href: "/home", locale: await getLocale() });
-}
+  if (!parsed.success) return invalid(parsed.error, form);
+  const locale = await getLocale();
+  const reason = await refusal(auth.api.resetPassword({ body: { token: text(form, "token"), newPassword: parsed.data.password } }));
+  return redirect({ href: reason ? "/reset-password" : "/home", locale });
+});
+
+const passwordChange = z
+  .object({ currentPassword: z.string(), password: newPasswordSchema })
+  .refine((form) => form.password !== form.currentPassword, { path: ["password"], message: "passwordSame" });
+
+/** From settings. An account opened with Google has no password yet, and gets its first one here. */
+export const changePassword = formAction(async (form) => {
+  const parsed = passwordChange.safeParse({ currentPassword: text(form, "currentPassword"), password: text(form, "password") });
+  if (!parsed.success) return invalid(parsed.error, form);
+  const session = await getSession();
+  if (!session) return failed(form, "generic");
+  const { currentPassword, password: newPassword } = parsed.data;
+  // Whoever picks up an unlocked phone could otherwise go on guessing here.
+  if (!(await mayGuess(session.user.email))) return failed(form, "rateLimit");
+  const request = { headers: await headers() };
+  if (form.has("currentPassword")) {
+    const reason = await refusal(auth.api.changePassword({ ...request, body: { currentPassword, newPassword, revokeOtherSessions: true } }));
+    if (reason) return reason === "INVALID_PASSWORD" ? wrong(form, "currentPassword", "passwordCurrent") : failed(form, "generic");
+  } else {
+    if (await refusal(auth.api.setPassword({ ...request, body: { newPassword } }))) return failed(form, "generic");
+    await auth.api.revokeOtherSessions(request);
+  }
+  await forgetGuesses(session.user.email);
+  return { status: "success" };
+});
 
 export async function signOut(): Promise<void> {
-  const supabase = await createClient();
-  await supabase.auth.signOut({ scope: "local" });
+  await auth.api.signOut({ headers: await headers() });
   return redirect({ href: "/", locale: await getLocale() });
 }

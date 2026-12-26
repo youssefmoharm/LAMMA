@@ -2,8 +2,7 @@ import { UserRound } from "lucide-react";
 
 export function Avatar({ url, name, className }: { url: string | null; name: string | null; className: string }) {
   if (url) {
-    // The link is private, signed and short-lived, so image optimisation cannot cache it.
-    // eslint-disable-next-line @next/next/no-img-element
+    // eslint-disable-next-line @next/next/no-img-element -- already small, and only its owner may load it
     return <img src={url} alt="" className={`rounded-full object-cover ${className}`} />;
   }
   return (

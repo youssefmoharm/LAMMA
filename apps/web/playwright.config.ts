@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
-// Needs a running local Supabase (`pnpm db:start`) and a production build.
+// Needs the local database and mailbox (`pnpm db:start`) and a production build.
 export default defineConfig({
   testDir: "tests/e2e",
   fullyParallel: true,
@@ -13,5 +13,10 @@ export default defineConfig({
     { name: "phone", use: { ...devices["Pixel 7"] } },
   ],
   // The server reaches invented shops instead of the internet. See fake-stores.mjs.
-  webServer: { command: "node --import ./tests/support/fake-stores.mjs node_modules/next/dist/bin/next start", url: "http://localhost:3000/en", reuseExistingServer: !process.env.CI },
+  webServer: {
+    command: "node --import ./tests/support/fake-stores.mjs node_modules/next/dist/bin/next start",
+    env: { GOOGLE_CLIENT_ID: "test", GOOGLE_CLIENT_SECRET: "test" },
+    url: "http://localhost:3000/en",
+    reuseExistingServer: !process.env.CI,
+  },
 });

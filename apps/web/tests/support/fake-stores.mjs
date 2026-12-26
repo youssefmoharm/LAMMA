@@ -1,7 +1,8 @@
 // Invented shops for tests, loaded into the server with `node --import`. The
 // app has no switch that loosens its own address checks, so tests replace the
 // network underneath it instead: names ending in .example, which can never be
-// real, are answered from here. Everything else goes on as usual.
+// real, are answered from here. So is the one question LAMMA asks Google.
+// Everything else goes on as usual.
 import http from "node:http";
 import https from "node:https";
 import sharp from "sharp";
@@ -53,3 +54,13 @@ https.request = /** @type {typeof https.request} */ (function (url, options, cal
     headers: { ...options.headers, host: url.hostname },
   }, callback);
 });
+
+// Google's answer to a one-time code. The code is the person, see `asGoogle` in support.ts.
+const originalFetch = globalThis.fetch;
+globalThis.fetch = async (input, init) => {
+  const url = input instanceof Request ? input.url : String(input);
+  if (url !== "https://oauth2.googleapis.com/token") return originalFetch(input, init);
+  const code = new URLSearchParams(String(init?.body)).get("code") ?? "";
+  const part = (/** @type {object} */ value) => Buffer.from(JSON.stringify(value)).toString("base64url");
+  return Response.json({ access_token: "test", token_type: "Bearer", expires_in: 3600, id_token: `${part({ alg: "RS256" })}.${code}.${part({})}` });
+};

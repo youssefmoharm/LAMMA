@@ -1,8 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
-import { signIn } from "./support";
+import { expect, signIn, test } from "./support";
 
-// The account comes from supabase/seed.sql and exists on local databases only.
+// The account comes from database/seed.sql and exists on local databases only.
 test.beforeEach(async ({ page }) => {
   await page.goto("/en/sign-in");
   await signIn(page, "admin@lamma.test", "local-admin-only");
@@ -49,7 +48,7 @@ test("add a brand and a product, publish them, then archive them", async ({ page
 
   await page.goto(`/en/brand/test-brand-${id}`);
   const main = page.getByRole("main");
-  await expect(main.locator('img[src*="/brand-logos/"]')).toBeVisible();
+  await expect(main.locator('img[src^="/photo/logo-"]')).toBeVisible();
   await main.getByRole("link", { name: title }).click();
   await expect(main).toContainText("EGP 1,999");
   await expect(main).toContainText("Test Store");
@@ -89,6 +88,8 @@ test("admin pages are accessible and fit the screen", async ({ page }) => {
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       expect(overflow, `${locale}${path}`).toBeLessThanOrEqual(0);
+      // The title follows a moment after a page opened from another one.
+      await expect(page).toHaveTitle(/./);
       const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
       expect(violations.map((v) => `${locale}${path} ${v.id}: ${v.nodes.map((n) => n.target).join(" ")}`)).toEqual([]);
     }

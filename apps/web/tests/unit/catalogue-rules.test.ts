@@ -70,7 +70,7 @@ describe("prices and dates", () => {
     expect(plain(formatPrice(2450, "EGP", "en"))).toBe("EGP 2,450");
     expect(plain(formatPrice(99.5, "EGP", "en"))).toBe("EGP 99.50");
     expect(plain(formatPrice(2450, "EGP", "ar"))).toBe("2,450 ج.م.");
-    expect(plain(formatDate("2026-12-24T23:30:00Z", "ar"))).toBe("25 ديسمبر 2026");
+    expect(plain(formatDate(new Date("2026-12-24T23:30:00Z"), "ar"))).toBe("25 ديسمبر 2026");
   });
 });
 

@@ -22,7 +22,7 @@ export default async function AdminProductsPage({ searchParams }: { searchParams
           {products.map((product) => (
             <tr key={product.id}>
               <td className="max-w-80 font-semibold">{product.title ? <bdi>{product.title}</bdi> : <bdi dir="ltr" className="block truncate font-normal">{product.canonical_url.replace("https://", "")}</bdi>}</td>
-              <td><bdi>{product.brands?.name}</bdi></td>
+              <td><bdi>{product.brand}</bdi></td>
               <td>
                 {product.price !== null && product.currency_code && <bdi className="block tabular-nums">{formatPrice(product.price, product.currency_code, locale)}</bdi>}
                 <span className="text-sm text-text-muted">{product.last_verified_at ? t("lastChecked", { date: formatDate(product.last_verified_at, locale) }) : t("neverChecked")}</span>

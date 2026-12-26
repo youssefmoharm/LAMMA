@@ -52,6 +52,7 @@
     "nameHint": "Optional. Only you see it.",
     "email": "Email",
     "password": "Password",
+    "currentPassword": "Current password",
     "newPassword": "New password",
     "passwordHint": "At least 8 characters.",
     "showPassword": "Show password",
@@ -77,31 +78,31 @@
     "confirmTitle": "Confirm your email",
     "confirmIntro": "One tap and your account is ready.",
     "confirmAction": "Confirm and continue",
-    "recoveryTitle": "Choose a new password",
-    "recoveryIntro": "Continue to set a new password for your account.",
-    "recoveryAction": "Continue",
     "linkExpiredTitle": "This link no longer works",
     "linkExpired": "Links work once and expire after an hour. Request a new one to continue.",
     "requestNewLink": "Request a new link",
     "resetTitle": "Set a new password",
     "resetIntro": "Your other devices will be signed out.",
+    "addPasswordIntro": "You opened this account with Google. Add a password to sign in with your email too.",
     "savePassword": "Save new password",
+    "passwordChanged": "Your password has changed, and your other devices are signed out.",
+    "backToAccount": "Back to account",
     "oauthFailed": "Google sign-in didn't finish. Try again, or use your email.",
-    "signedOutNotice": "Please sign in again."
+    "signedOutNotice": "Please sign in again.",
+    "confirmed": "Your email is confirmed. Sign in to continue."
   },
   "errors": {
     "required": "Fill in this field.",
     "email": "Enter a valid email, like name@example.com.",
     "passwordShort": "Use at least 8 characters.",
     "passwordLong": "This password is too long. Use a shorter one.",
-    "passwordWeak": "This password is too easy to guess. Choose another.",
     "passwordSame": "Choose a password different from your current one.",
+    "passwordCurrent": "This isn't your current password.",
     "displayName": "Use 60 characters or fewer.",
     "username": "Use 3 to 30 letters (a to z), numbers or underscores.",
     "usernameTaken": "This username isn't available.",
     "credentials": "The email or password is incorrect.",
     "rateLimit": "Too many attempts. Wait a few minutes, then try again.",
-    "reauth": "For your security, sign out and sign in again before changing your password.",
     "avatarType": "Choose a JPG, PNG or WebP image.",
     "avatarSize": "Choose an image under 2 MB.",
     "generic": "That didn't work. Check your connection and try again.",
@@ -571,5 +572,29 @@
     "details": "Anything to add? (optional)",
     "send": "Send report",
     "sent": "Thank you. Our team will look at it."
+  },
+  "emails": {
+    "brand": "LAMMA",
+    "confirm": {
+      "subject": "Confirm your LAMMA account",
+      "title": "Confirm your email",
+      "text": "Use the button below to finish creating your LAMMA account.",
+      "action": "Confirm email",
+      "note": "If you didn't ask for an account, ignore this email."
+    },
+    "reset": {
+      "subject": "Choose a new LAMMA password",
+      "title": "Choose a new password",
+      "text": "We received a request to change the password for your LAMMA account.",
+      "action": "Choose password",
+      "note": "If this wasn't you, ignore this email. Your password hasn't changed."
+    },
+    "taken": {
+      "subject": "You already have a LAMMA account",
+      "title": "You already have an account",
+      "text": "Someone just tried to open a new LAMMA account with this email address, and it already has one. If that was you, sign in instead.",
+      "action": "Sign in",
+      "note": "Forgot your password? You can choose a new one on the sign-in page. If this wasn't you, ignore this email."
+    }
   }
 }

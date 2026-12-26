@@ -9,12 +9,12 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function SignInPage({ searchParams }: PageProps<"/[locale]/sign-in">) {
-  const { next, error, expired } = await searchParams;
+  const { next, error, expired, confirmed } = await searchParams;
   return (
     <SignInForm
       next={typeof next === "string" ? next : undefined}
-      google={env.googleAuth}
-      notice={error === "oauth" ? "oauth" : expired ? "expired" : undefined}
+      google={env.google !== null}
+      notice={error ? "oauth" : expired ? "expired" : confirmed ? "confirmed" : undefined}
     />
   );
 }

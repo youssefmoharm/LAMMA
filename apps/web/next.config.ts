@@ -12,7 +12,7 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
-  transpilePackages: ["@lamma/core"],
+  transpilePackages: ["@lamma/core", "@lamma/database"],
   turbopack: { root: path.join(import.meta.dirname, "../..") },
   experimental: {
     // Avatars are capped at 2 MB; leave room for the multipart envelope.

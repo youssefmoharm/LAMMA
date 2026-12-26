@@ -6,7 +6,6 @@ import { ButtonLink } from "@/components/button";
 import { LocaleSwitch } from "@/components/locale-switch";
 import { BrandLockup } from "@/components/logo";
 import { LibraryProvider } from "@/features/library/library-provider";
-import { getAvatarUrl } from "@/features/settings/avatar";
 import { DesktopNav, MobileNav } from "@/features/shell/nav-links";
 import { Link, redirect } from "@/i18n/navigation";
 import { requireViewer } from "@/lib/viewer";
@@ -14,7 +13,7 @@ import { requireViewer } from "@/lib/viewer";
 export default async function AppLayout({ children }: LayoutProps<"/[locale]">) {
   const viewer = await requireViewer();
   if (!viewer.onboarded) redirect({ href: "/onboarding", locale: await getLocale() });
-  const [t, avatarUrl] = await Promise.all([getTranslations(), getAvatarUrl(viewer.avatarPath)]);
+  const t = await getTranslations();
   return (
     <LibraryProvider>
       <a href="#content" className="sr-only z-30 rounded-md bg-brand px-4 py-3 text-on-brand focus:not-sr-only focus:fixed focus:start-4 focus:top-4">
@@ -31,7 +30,7 @@ export default async function AppLayout({ children }: LayoutProps<"/[locale]">) 
               {t("nav.add")}
             </ButtonLink>
             <Link href="/settings" aria-label={t("nav.account")} className="grid size-11 place-items-center rounded-full">
-              <Avatar url={avatarUrl} name={viewer.displayName} className="size-9" />
+              <Avatar url={viewer.avatarUrl} name={viewer.displayName} className="size-9" />
             </Link>
           </div>
         </div>

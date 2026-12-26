@@ -12,5 +12,5 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/sign-up"
 
 export default async function SignUpPage({ params }: PageProps<"/[locale]/sign-up">) {
   await fixLocale(params);
-  return <SignUpForm google={env.googleAuth} />;
+  return <SignUpForm google={env.google !== null} />;
 }

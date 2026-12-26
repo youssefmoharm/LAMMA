@@ -10,6 +10,4 @@ test-results
 playwright-report
 .vercel
 .DS_Store
-supabase/.temp
-supabase/.branches
 apps/web/src/messages/*.d.json.ts

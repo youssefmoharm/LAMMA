@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
-import { register, registerAndSkip } from "./support";
+import type { Page } from "@playwright/test";
+import { expect, register, registerAndSkip, test } from "./support";
 
 const pages = ["home", "discover", "discover?q=sample&max=2000", "discover?q=zzzz", "discover/brands", "brand/sample-sole", "brands", "saved", "collections", "add", "add?text=Look%20at%20this%20https://clear.example/shared", "add/brand", "settings", "settings/interests", "reset-password"];
 
@@ -14,6 +14,8 @@ async function expectSound(page: Page, path: string) {
     expect(overflow, `${path} scrolls sideways at ${width}px`).toBeLessThanOrEqual(0);
   }
   await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)));
+  // The title follows a moment after a page opened from another one.
+  await expect(page).toHaveTitle(/./);
   const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
   expect(violations.map((v) => `${path} ${v.id}: ${v.nodes.map((n) => n.target).join(" ")}`)).toEqual([]);
 }
@@ -81,7 +83,7 @@ test("profile, photo, notifications and interests are kept", async ({ page }) =>
   await expect(page.getByText("Choose a JPG, PNG or WebP image.")).toBeVisible();
   const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
   await photo.setInputFiles({ name: "me.png", mimeType: "image/png", buffer: png });
-  await expect(page.getByRole("main").locator('img[src*="/avatars/"]')).toBeVisible();
+  await expect(page.getByRole("main").locator('img[src^="/photo/avatar-"]')).toBeVisible();
 
   await page.getByRole("link", { name: "Pick interests" }).click();
   await page.getByRole("checkbox", { name: "Sportswear" }).check();
@@ -91,7 +93,7 @@ test("profile, photo, notifications and interests are kept", async ({ page }) =>
   await expect(page.getByRole("main")).toContainText("Sportswear");
   await expect(page.getByLabel("Username")).toHaveValue(username);
   await expect(page.getByLabel("Promotions from brands I follow")).toBeChecked();
-  await expect(page.getByRole("main").locator('img[src*="/avatars/"]')).toBeVisible();
+  await expect(page.getByRole("main").locator('img[src^="/photo/avatar-"]')).toBeVisible();
 });
 
 test("switching language keeps the page and mirrors the layout", async ({ page }) => {

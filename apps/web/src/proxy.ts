@@ -1,45 +1,43 @@
-import type { Database } from "@lamma/core/database";
-import { createServerClient } from "@supabase/ssr";
+import { betterAuth } from "better-auth";
 import createIntlMiddleware from "next-intl/middleware";
 import { NextResponse, type NextRequest } from "next/server";
 import { routing } from "@/i18n/routing";
-import { env } from "@/lib/env";
-import { cookieOptions } from "@/lib/supabase/cookies";
+import { authOptions } from "@/lib/auth/options";
 
 const handleI18n = createIntlMiddleware(routing);
+// Without the plugin that writes cookies through Next.js: there is a response to put them on here.
+const auth = betterAuth(authOptions);
 
-const signedInOnly = /^\/(?:home|discover|product|brand|brands|saved|collections|add|admin|settings|onboarding|reset-password)(?:\/|$)/;
-const signedOutOnly = /^\/(?:sign-in|sign-up|forgot-password)?$/;
+const signedInOnly = /^\/(?:home|discover|product|brand|brands|saved|collections|add|admin|settings|onboarding)(?:\/|$)/;
+const signedOutOnly = /^\/(?:sign-in|sign-up)?$/;
 
 /**
  * Refreshes the session, then resolves the language. Redirects here are a
- * convenience: pages check the session again and RLS protects the data.
+ * convenience: pages check the session again and row-level security protects the
+ * data.
  */
 export async function proxy(request: NextRequest) {
-  const pendingCookies: { name: string; value: string; options: object }[] = [];
-  const pendingHeaders: Record<string, string> = {};
-
-  const supabase = createServerClient<Database>(env.supabaseUrl, env.supabaseKey, {
-    cookieOptions,
-    cookies: {
-      getAll: () => request.cookies.getAll(),
-      setAll(cookiesToSet, headers) {
-        // Update the request too, so this render already sees the new session.
-        for (const { name, value } of cookiesToSet) request.cookies.set(name, value);
-        pendingCookies.push(...cookiesToSet);
-        Object.assign(pendingHeaders, headers);
-      },
-    },
-  });
-  const { data } = await supabase.auth.getClaims();
-  const signedIn = Boolean(data?.claims);
+  let signedIn: boolean | null = null;
+  let cookies: string[] = [];
+  try {
+    const { response: session, headers } = await auth.api.getSession({ headers: request.headers, returnHeaders: true });
+    signedIn = session !== null;
+    cookies = headers.getSetCookie();
+  } catch {
+    // Already logged. While the database is away nobody is sent anywhere, and pages that don't need it still open.
+  }
+  // Update the request too, so this render already sees the new session.
+  for (const cookie of cookies) {
+    const [, name, value] = /^([^=]+)=([^;]*)/.exec(cookie) ?? [];
+    if (name) request.cookies.set(name, decodeURIComponent(value ?? ""));
+  }
 
   let response = handleI18n(request);
 
   const [, locale, rest] = /^\/(ar|en)(\/.*)?$/.exec(request.nextUrl.pathname) ?? [];
   if (locale) {
     const path = rest ?? "/";
-    if (!signedIn && signedInOnly.test(path)) {
+    if (signedIn === false && signedInOnly.test(path)) {
       const url = new URL(`/${locale}/sign-in`, request.url);
       url.searchParams.set("next", path + request.nextUrl.search);
       response = NextResponse.redirect(url);
@@ -48,12 +46,12 @@ export async function proxy(request: NextRequest) {
     }
   }
 
-  for (const { name, value, options } of pendingCookies) response.cookies.set(name, value, options);
-  for (const [key, value] of Object.entries(pendingHeaders)) response.headers.set(key, value);
+  for (const cookie of cookies) response.headers.append("Set-Cookie", cookie);
+  if (cookies.length > 0) response.headers.set("Cache-Control", "private, no-store");
   return response;
 }
 
 export const config = {
   // Everything except route handlers, Next.js internals and files.
-  matcher: ["/((?!auth/|api/|photo/|_next/|_vercel/|opengraph-image|icon|apple-icon|.*\\..*).*)"],
+  matcher: ["/((?!api/|photo/|_next/|_vercel/|opengraph-image|icon|apple-icon|.*\\..*).*)"],
 };

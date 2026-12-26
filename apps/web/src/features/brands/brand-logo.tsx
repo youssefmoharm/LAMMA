@@ -13,7 +13,7 @@ export function BrandLogo({ brand, className = "size-14 text-xl" }: { brand: { n
     );
   }
   return (
-    // eslint-disable-next-line @next/next/no-img-element -- already small, and capped at 2 MB on upload
+    // eslint-disable-next-line @next/next/no-img-element -- redrawn small on upload
     <img
       ref={(image) => {
         if (image?.complete && image.naturalWidth === 0) setFailed(true);
