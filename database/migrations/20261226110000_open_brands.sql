@@ -176,12 +176,12 @@ returns table (id uuid, slug text, name_en text, name_ar text, cover text)
 language plpgsql stable security definer set search_path = '' as $$
 declare
   used text[] := '{}';
+  v_url text;
 begin
   for id, slug, name_en, name_ar in
     select c.id, c.slug, c.name_en, c.name_ar from public.product_categories c order by c.sort_order, c.slug
   loop
-    cover := null;
-    select i.url into cover
+    select i.id::text, i.url into cover, v_url
       from public.product_category_links l
       join public.products p on p.id = l.product_id and p.status = 'published'
       left join public.product_images i on i.product_id = p.id and i.position = 0
@@ -190,7 +190,7 @@ begin
       order by i.url is null, i.url = any (used), p.published_at desc
       limit 1;
     if found then
-      used := used || cover;
+      used := used || v_url;
       return next;
     end if;
   end loop;

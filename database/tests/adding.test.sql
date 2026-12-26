@@ -1,4 +1,4 @@
-select plan(73);
+select plan(74);
 
 delete from products; delete from brands; delete from merchants; delete from user_roles; delete from url_submissions; delete from reports;
 
@@ -116,6 +116,7 @@ insert into products (id, brand_id, merchant_id, title, product_url, canonical_u
 set local role lamma_shopper;
 select is((select count(*) from home_feed(p_limit => 240) where title = 'Dleta scarf') + (select count(*) from search_products('Dleta scarf')), 0::bigint, 'and neither are its products');
 select is((select count(*) from search_products(p_brand => 'delta-example'))::int, 1, 'except on the brand''s own page');
+select is((select count(*) from shop_categories() where cover like '%://%')::int, 0, 'category photos are keys, not shop addresses');
 select pg_temp.become('b');
 select is((select count(*) from home_feed(p_limit => 240) where title = 'Dleta scarf') + (select count(*) from search_products('Dleta scarf')), 2::bigint, 'its followers have them');
 select pg_temp.become('a');
