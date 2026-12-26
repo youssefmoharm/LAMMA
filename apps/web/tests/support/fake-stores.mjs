@@ -36,7 +36,7 @@ const shops = {
 };
 
 // A shop on Shopify, named shopify-<anything>.example: 30 things for men, 30
-// for women, and one that never says. It answers only a signed request.
+// for women, and one that never says.
 const shelf = ["Men", "Women"].flatMap((side) => Array.from({ length: 30 }, (_, n) => ({
   id: `gid://shopify/Product/${side}${n + 1}`, handle: `${side.toLowerCase()}-${n + 1}`,
   title: n === 0 ? `${side}'s boxy tee` : `Knit ${side.toLowerCase()[0]}${n + 1}`, collections: [{ handle: side.toLowerCase(), title: side }],
@@ -48,7 +48,7 @@ async function shopify(request, response, url) {
   if (url.pathname === "/robots.txt") return void response.writeHead(404).end();
   if (url.pathname === "/.well-known/ucp") return void response.end('{"capabilities":{"dev.ucp.shopping.catalog.search":[]}}');
   if (url.pathname === "/") return void response.setHeader("content-type", "text/html").end(page(`<title>${url.hostname}</title>`));
-  if (url.pathname !== "/api/ucp/mcp" || request.method !== "POST" || !request.headers.signature) return void response.writeHead(403).end();
+  if (url.pathname !== "/api/ucp/mcp" || request.method !== "POST") return void response.writeHead(403).end();
   let sent = "";
   for await (const part of request) sent += part;
   const { params: { name, arguments: { catalog } } } = JSON.parse(sent);

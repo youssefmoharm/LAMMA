@@ -1,10 +1,8 @@
-import { createPublicKey, verify, type JsonWebKey } from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { FetchFailure, safeFetch } from "@/lib/links/safe-fetch";
 import { findCatalogue, readCatalogue, sidesOf } from "@/lib/stores/catalogue";
-import { publicKeys, signedHeaders } from "@/lib/stores/identity";
 
-vi.mock("@/lib/env", () => ({ env: { siteUrl: "https://lamma.example", authSecret: "a".repeat(32) } }));
+vi.mock("@/lib/env", () => ({ env: { siteUrl: "https://lamma.example" } }));
 vi.mock("@/lib/links/safe-fetch", async (original) => ({ ...(await original<typeof import("@/lib/links/safe-fetch")>()), safeFetch: vi.fn() }));
 const fetched = vi.mocked(safeFetch);
 beforeEach(() => void fetched.mockReset());
@@ -66,18 +64,4 @@ describe("a store's catalogue", () => {
     fetched.mockRejectedValueOnce(new FetchFailure("unreachable"));
     await expect(findCatalogue(new URL("https://shop.example"))).rejects.toThrow("unreachable");
   });
-});
-
-it("signs requests so that a store can check them against the published key", () => {
-  const headers = signedHeaders(new URL("https://shop.example/api/ucp/mcp"));
-  const input = headers["signature-input"]!.replace(/^lamma=/, "");
-  const base = [
-    '"@authority": shop.example',
-    `"signature-agent";key="lamma": "https://lamma.example/.well-known/http-message-signatures-directory"`,
-    `"@signature-params": ${input}`,
-  ].join("\n");
-  const signature = Buffer.from(/^lamma=:(.+):$/.exec(headers.signature!)![1]!, "base64");
-  const [key] = publicKeys.keys;
-  expect(input).toContain(`keyid="${key!.kid}"`);
-  expect(verify(null, Buffer.from(base), createPublicKey({ key: key as JsonWebKey, format: "jwk" }), signature)).toBe(true);
 });

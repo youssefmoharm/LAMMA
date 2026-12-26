@@ -56,9 +56,9 @@ The app logs in as `lamma_app`, which can reach only the `accounts` schema. For 
 
 **No catalogue means a link, not scraping.** A brand whose site offers no catalogue shows as a link to that site. LC Waikiki's terms forbid commercial copying, so its products need the company's permission or a partner feed.
 
-**Stores can check who is asking.** Requests to stores are signed (Web Bot Auth). The key is derived from `AUTH_SECRET`, and its public half is at `/.well-known/http-message-signatures-directory`. Registering that address with Shopify gives higher limits and has not been done.
+**Stores can see who is asking.** Each request names `/agent-profile.json`, which says that LAMMA only searches catalogues. Requests are not signed: a signature from an address that is not registered with Shopify is refused (401), while an unsigned one is answered at the lowest limits. The stores' own guidance asks for signatures, so register LAMMA with Shopify (Web Bot Auth) before traffic grows.
 
-**Men's or women's is what the store says.** The title decides, then the store's own sections. A product that says neither appears under "Everything" only.
+**Men's or women's is what the store says.** The title decides, then the store's own tags and sections. A product that says neither appears under "Everything" only.
 
 **List state lives in the address.** Search, filters and length survive opening a product and going back.
 

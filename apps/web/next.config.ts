@@ -18,8 +18,6 @@ const nextConfig: NextConfig = {
     // Avatars are capped at 2 MB; leave room for the multipart envelope.
     serverActions: { bodySizeLimit: "3mb" },
   },
-  // Next.js skips folders that start with a dot.
-  rewrites: async () => [{ source: "/.well-known/http-message-signatures-directory", destination: "/signature-keys.json" }],
   headers: async () => [{ source: "/:path*", headers: securityHeaders }],
 };
 

@@ -37,7 +37,7 @@ export const publicLookup: LookupFunction = (hostname, options, callback) => {
   });
 };
 
-function request(url: URL, { accept, send, headers }: Options, signal: AbortSignal): Promise<IncomingMessage> {
+function request(url: URL, { accept, send }: Options, signal: AbortSignal): Promise<IncomingMessage> {
   return new Promise((resolve, reject) => {
     https
       .request(url, {
@@ -48,7 +48,6 @@ function request(url: URL, { accept, send, headers }: Options, signal: AbortSign
         headers: {
           accept, "accept-encoding": "gzip, deflate, br", "accept-language": "en, ar;q=0.9", "user-agent": userAgent,
           ...(send !== undefined && { "content-type": "application/json", "content-length": Buffer.byteLength(send) }),
-          ...headers?.(url),
         },
       }, resolve)
       .on("error", reject)
@@ -89,8 +88,6 @@ type Options = {
   signal?: AbortSignal;
   /** JSON to post. Posting never follows a redirect. */
   send?: string;
-  /** Extra headers for each address contacted. */
-  headers?: (url: URL) => Record<string, string>;
 };
 export type Fetched = { url: URL; type: string; body: Buffer };
 

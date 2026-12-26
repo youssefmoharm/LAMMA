@@ -1,8 +1,8 @@
 import { parsePublicUrl, siteDomain } from "@lamma/core/urls";
 import { z } from "zod";
+import { env } from "@/lib/env";
 import { checkRobots } from "@/lib/links/read-page";
 import { FetchFailure, safeFetch } from "@/lib/links/safe-fetch";
-import { profileUrl, signedHeaders } from "./identity";
 
 // Reads the catalogue that a store itself publishes for shopping apps (the
 // Universal Commerce Protocol, which every Shopify store speaks). Its rules
@@ -32,7 +32,7 @@ const words: Record<Side, RegExp> = {
 };
 const named = (text: string): Side[] => (Object.keys(words) as Side[]).filter((side) => words[side].test(text.replace(/_/g, " ")));
 
-/** The title decides if it says. Otherwise the store's own sections do. */
+/** The title decides if it says. Otherwise the store's own tags and sections do. */
 export function sidesOf(title: string, sections: string[]): Side[] {
   const own = named(title);
   return own.length > 0 ? own : [...new Set(sections.flatMap(named))];
@@ -48,6 +48,7 @@ const productSchema = z.object({
   price_range: z.object({ min: money, max: money }).optional().catch(undefined),
   media: z.array(z.object({ type: z.string().optional(), url: z.string() })).catch([]),
   collections: z.array(z.object({ handle: z.string().catch(""), title: z.string().catch("") })).catch([]),
+  tags: z.array(z.string()).catch([]),
   variants: z.array(z.object({
     price: money.optional().catch(undefined),
     list_price: money.optional().catch(undefined),
@@ -62,7 +63,7 @@ const major = ({ amount, currency }: z.infer<typeof money>): number =>
 function toProduct(value: unknown, host: string): StoreProduct | null {
   const parsed = productSchema.safeParse(value);
   if (!parsed.success || parsed.data.gift_card) return null;
-  const { id, title, handle, url, price_range: range, media, collections, variants } = parsed.data;
+  const { id, title, handle, url, price_range: range, media, collections, tags, variants } = parsed.data;
   // Only ever a page on this store's own site.
   const home = new URL(`https://${host}`);
   const own = (link: URL | null) => (link && siteDomain(link) === siteDomain(home) ? link : null);
@@ -92,11 +93,13 @@ function toProduct(value: unknown, host: string): StoreProduct | null {
         }
       : null,
     inStock: variants.some((variant) => variant.availability?.available),
-    sides: sidesOf(title, collections.map((section) => `${section.handle} ${section.title}`)),
+    sides: sidesOf(title, [...tags, ...collections.map((section) => `${section.handle} ${section.title}`)]),
   };
 }
 
-const options = { accept: "application/json", type: /^application\/(?:[\w.-]+\+)?json/i, headers: signedHeaders };
+const options = { accept: "application/json", type: /^application\/(?:[\w.-]+\+)?json/i };
+/** Says who is asking and for what. Stores read it to decide what to answer. */
+const profileUrl = `${env.siteUrl}/agent-profile.json`;
 
 /** The host that answers for this site's catalogue, or null when it does not publish one. */
 export async function findCatalogue(site: URL): Promise<string | null> {
@@ -151,7 +154,8 @@ export async function readCatalogue(host: string, query: string, language: strin
     pagination: { limit: pageLength, ...(cursor && { cursor }) },
   });
   return {
-    products: products.map((product) => toProduct(product, host)).filter((product) => product !== null),
+    // Some stores still list what has just sold out.
+    products: products.map((product) => toProduct(product, host)).filter((product): product is StoreProduct => product?.inStock === true),
     next: (pagination?.has_next_page && pagination.cursor) || null,
   };
 }

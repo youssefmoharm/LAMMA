@@ -68,10 +68,6 @@ test("a brand without a catalogue still leads to its site", async ({ page }) => 
   await expect(page.getByRole("main").getByRole("link", { name }).last()).toHaveAttribute("href", `https://${name}.example/`);
 });
 
-test("stores can check who is asking", async ({ request }) => {
-  const keys = await request.get("/.well-known/http-message-signatures-directory");
-  expect(keys.headers()["content-type"]).toContain("application/http-message-signatures-directory+json");
-  const { keys: [key] } = await keys.json();
-  expect(Object.keys(key).sort()).toEqual(["crv", "kid", "kty", "use", "x"]);
+test("stores can read what LAMMA asks for", async ({ request }) => {
   expect((await (await request.get("/agent-profile.json")).json()).ucp.capabilities).toHaveProperty(["dev.ucp.shopping.catalog.search"]);
 });
