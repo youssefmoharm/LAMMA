@@ -14,6 +14,8 @@ export const env = {
   smtpUrl: required("SMTP_URL"),
   mailFrom: required("MAIL_FROM"),
   siteUrl: required("NEXT_PUBLIC_SITE_URL"),
+  /** Only the real site counts visits. */
+  isLive: process.env.VERCEL_ENV === "production",
   /** "Continue with Google" shows only when both are set. */
   google:
     process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET

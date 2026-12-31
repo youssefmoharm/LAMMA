@@ -2,6 +2,6 @@
 
 import { ErrorView } from "@/components/error-view";
 
-export default function ErrorPage({ retry }: { retry: () => void }) {
-  return <ErrorView retry={retry} />;
+export default function ErrorPage({ error, retry }: { error: Error & { digest?: string }; retry: () => void }) {
+  return <ErrorView error={error} retry={retry} />;
 }

@@ -76,6 +76,12 @@ The app logs in as `lamma_app`, which can reach only the `accounts` schema. For 
 
 **A shared product has a picture of its own.** `/photo/share/[id]` draws the shop's photo beside LAMMA's mark, as a JPEG and without a price, because chats keep pictures for months. It is limited to 300 in 10 minutes for each network, and caches answer most requests.
 
+**Failures are counted, not followed.** Next.js reports what breaks through `src/instrumentation.ts`, and forms, email, sign-in and broken pages in the browser report through the same `recordFailure`. `operations.failures` holds one row for each kind of failure in each hour, for 30 days: where, what and how many times. `src/lib/failures/describe.ts` takes out links, addresses, ids and quoted text first, and no account, network or device is stored. Vercel's free plan keeps its own logs for an hour and sends no alerts.
+
+**The alarm is outside the site.** `.github/workflows/watch.yml` opens the site every 15 minutes, and once an hour asks `/api/health` about the database and failures. After three bad tries it opens an issue assigned to the repository's owner, which GitHub emails to them, and closes it when all is well. A site that is down cannot send its own alert, and LAMMA's own email sender may be the thing that broke. The hourly pace is deliberate: each question keeps the free database awake for five minutes. The repository is public, so an alert names the kind of trouble only.
+
+**Visits are counted by pattern.** Vercel Web Analytics counts them without cookies, and only on the real site. `src/lib/route-pattern.ts` replaces every changing part of an address, so it hears `/ar/product/[id]` and never a product, a search or the key to something shared. The `Referrer-Policy` keeps addresses out of referrers for the same reason. The script comes from LAMMA's own address, so a stricter script policy can allow it as `'self'`.
+
 **List state lives in the address.** Search, filters and length survive opening a product and going back.
 
 ## Known limits
@@ -83,6 +89,8 @@ The app logs in as `lamma_app`, which can reach only the `accounts` schema. For 
 - Visits without an account wake the database, so crawlers use up some of Neon's free hours. Public pages are not cached yet.
 - The site map lists the newest 20,000 products.
 - Visitors are not counted, so staff see store visits by signed-in shoppers only.
+- The outside check can run some minutes late, because GitHub starts scheduled jobs when it has room. GitHub stops it after 60 days without a commit and sends an email first. Turn it back on under Actions, Watch.
+- Vercel's free plan counts 50,000 page views a month across all projects and shows the last month. Past that, counting pauses and nothing is charged.
 - Photos are fetched from the store when a cache does not have them. They are not stored, so a photo disappears when the store removes it. Account photos and brand logos come from the database and are not limited.
 - Pages that build their content in the browser often give no details. The shopper types them in.
 - Lists stop at 240 items and ask the shopper to search or filter.

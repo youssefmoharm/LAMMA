@@ -3,6 +3,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { after } from "next/server";
 import { createTransport } from "nodemailer";
 import { env } from "./env";
+import { recordFailure } from "./failures/record";
 
 const transport = createTransport(env.smtpUrl);
 
@@ -26,6 +27,8 @@ export async function canSendEmail(): Promise<boolean> {
   } catch (error) {
     const { code, responseCode } = error as { code?: string; responseCode?: number };
     console.error("Email sender not working", { code, responseCode });
+    // Never the error itself, which can quote the address.
+    recordFailure({ place: "email", route: null, error: `Email sender not working (${code ?? "no code"})` });
     checked = { works: false, until: Date.now() + minute / 4 };
   }
   return checked.works;
@@ -86,6 +89,7 @@ export async function sendEmail(kind: "confirm" | "reset" | "taken", to: string,
     } catch (error) {
       const { code, responseCode } = error as { code?: string; responseCode?: number };
       console.error("Email not sent", { kind, code, responseCode });
+      recordFailure({ place: "email", route: null, error: `Email not sent (${code ?? "no code"})` });
     }
   });
 }

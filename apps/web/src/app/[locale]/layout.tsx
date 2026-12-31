@@ -3,6 +3,7 @@ import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getMessages, getTranslations } from "next-intl/server";
 import { IBM_Plex_Sans_Arabic, Manrope, Sora } from "next/font/google";
 import type { ReactNode } from "react";
+import { VisitCounter } from "@/features/visits/visit-counter";
 import { routing } from "@/i18n/routing";
 import { fixLocale } from "@/i18n/static-locale";
 import { env } from "@/lib/env";
@@ -50,6 +51,7 @@ export default async function LocaleLayout({ children, params }: Props) {
     >
       <body>
         <NextIntlClientProvider messages={messages}>{children}</NextIntlClientProvider>
+        {env.isLive && <VisitCounter />}
       </body>
     </html>
   );
