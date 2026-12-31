@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Suspense, type ReactNode } from "react";
-import { ButtonLink } from "@/components/button";
+import { ButtonLink, buttonStyles } from "@/components/button";
+import { LegalLinks } from "@/components/legal-links";
 import { LocaleSwitch } from "@/components/locale-switch";
 import { PageHeader } from "@/components/page-header";
 import { SubmitButton } from "@/components/submit-button";
@@ -83,6 +84,14 @@ export default async function SettingsPage() {
           <ButtonLink href="/settings/password" variant="secondary">{t("changePassword")}</ButtonLink>
           <form action={signOut}><SubmitButton variant="secondary">{t("signOut")}</SubmitButton></form>
         </div>
+      </Section>
+      <Section title={t("data")} intro={t("dataIntro")}>
+        <div className="flex flex-wrap gap-3">
+          {/* A file, not a page: the browser downloads it and stays here. */}
+          <a href="/my-lamma.json" className={buttonStyles("secondary")}>{t("download")}</a>
+          <ButtonLink href="/settings/delete" variant="danger">{t("delete")}</ButtonLink>
+        </div>
+        <LegalLinks />
       </Section>
     </div>
   );

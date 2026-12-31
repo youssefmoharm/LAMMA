@@ -15,7 +15,9 @@
     "done": "Done",
     "showMore": "Show more",
     "listEnd": "This list stops here. Use search or filters to narrow it down.",
-    "messages": "Messages"
+    "messages": "Messages",
+    "privacy": "Privacy",
+    "terms": "Terms of use"
   },
   "nav": {
     "main": "Main",
@@ -89,7 +91,8 @@
     "backToAccount": "Back to account",
     "oauthFailed": "Google sign-in didn't finish. Try again, or use your email.",
     "signedOutNotice": "Please sign in again.",
-    "confirmed": "Your email is confirmed. Sign in to continue."
+    "confirmed": "Your email is confirmed. Sign in to continue.",
+    "agree": "By opening an account you agree to the <terms>terms of use</terms>. The <privacy>privacy policy</privacy> says what we keep and why."
   },
   "errors": {
     "required": "Fill in this field.",
@@ -129,7 +132,9 @@
     "photoLink": "We couldn't get a photo from that link. Use a direct https link to a JPG, PNG or WebP.",
     "photoLimit": "That's the most photos one product can have.",
     "brandSite": "Many sellers share this site, so it doesn't point to one brand. Use the brand's own website.",
-    "brandUnavailable": "This brand can't be added to LAMMA."
+    "brandUnavailable": "This brand can't be added to LAMMA.",
+    "understood": "Tick this box if you want to go on.",
+    "signInAgain": "Too much time has passed. Open this page again and confirm it's you."
   },
   "onboarding": {
     "step": "Step {current} of {total}",
@@ -293,7 +298,11 @@
     "security": "Security",
     "signedInAs": "Signed in as {email}",
     "changePassword": "Change password",
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "data": "Your data",
+    "dataIntro": "Take a copy of everything we hold about you, or leave for good.",
+    "download": "Download my data",
+    "delete": "Delete my account"
   },
   "problems": {
     "notFoundTitle": "This page isn't here",
@@ -623,6 +632,121 @@
       "text": "Someone just tried to open a new LAMMA account with this email address, and it already has one. If that was you, sign in instead.",
       "action": "Sign in",
       "note": "Forgot your password? You can choose a new one on the sign-in page. If this wasn't you, ignore this email."
+    }
+  },
+  "deletion": {
+    "title": "Delete your account",
+    "intro": "This happens at once and can't be undone, not even by us.",
+    "goneTitle": "What we delete",
+    "goneAccount": "Your email, name, username, photo, password and every signed-in device.",
+    "goneLibrary": "Everything saved, your collections, the brands you follow, your interests and your activity.",
+    "goneTyped": "The links you added, the details you typed, and the text of any report you sent.",
+    "staysTitle": "What stays",
+    "stays": "Brands and shared products stay on LAMMA for other people, with nothing that says you added them. If you sent a report, its reason stays without your name or your words.",
+    "copyFirst": "Want to keep a copy? Download it first.",
+    "understood": "I understand that the account {email} and everything in it will be deleted for good.",
+    "submit": "Delete my account for good",
+    "proveGoogle": "This account has no password, so confirm it's you with Google first. Choose {email}, and you'll come back here.",
+    "provePassword": "The account {email} has no password, and we need one to be sure it's you. Add a password, then come back here.",
+    "doneTitle": "Your account is deleted",
+    "doneText": "Your data is gone from LAMMA, and every device is signed out. Thank you for the time you spent with us.",
+    "doneHome": "Go to the front page"
+  },
+  "legal": {
+    "updated": "Last updated: {date}",
+    "contact": "Contact us",
+    "contactText": "{name} is responsible for LAMMA. For anything about your data or these pages, write to <email></email>.",
+    "privacy": {
+      "title": "Privacy policy",
+      "intro": "What LAMMA knows about you, why, and how to take it or delete it.",
+      "collect": {
+        "title": "What we keep",
+        "text": "We keep only what you give us and what you do inside LAMMA:\n\n- Your email, and a scrambled form of your password that can't be read back.\n- Your name, username and photo, if you add them. We remove hidden details such as location from the photo.\n- If you continue with Google: your name, your email and the number Google gives your account. We don't keep Google's keys or your Google photo.\n- Your language, interests, notification choices, and whether you want men's or women's products.\n- The brands you follow, what you save, your collections, and the links and details you add.\n- The products you open on LAMMA, and the times you go from one to its store.\n- The reports you send.\n- The type of browser and device you signed in with, and when.\n\nTo stop repeated attempts, we count them against your email and network address for a short time. We store a code in their place, not the address itself."
+      },
+      "use": {
+        "title": "Why we use it",
+        "text": "- To open your account, sign you in and protect it.\n- To show your library, and to order products by what you follow, save and like.\n- To review what people add and fix reported mistakes.\n- To send emails you need for your account, such as confirming your address or choosing a new password.\n\nWe don't show ads, sell your data, or use advertising or tracking tools. What we get from Google is used only to sign you in."
+      },
+      "others": {
+        "title": "What other people see",
+        "text": "Nobody else on LAMMA sees your name, photo, saved products or collections.\n\nA brand you add can show up for everyone once several people follow it, without saying who added it. When we list the most saved products or most followed brands, we show no names.\n\nOur team sees the details sent with a new product and the text of reports, without the name of whoever sent them."
+      },
+      "companies": {
+        "title": "Companies that help us run LAMMA",
+        "text": "- Vercel hosts the site.\n- Neon hosts the database.\n- An email service delivers our messages to you.\n- Google, only if you choose to sign in with it.\n\nThey handle data so that LAMMA can work. We may also have to hand over data if the law requires it."
+      },
+      "stores": {
+        "title": "Stores",
+        "text": "When you add a link, our server opens the page. The store sees a visit from LAMMA, not from you.\n\nPhotos of products from the stores you follow can load straight from the store's photo server. That server sees your network address, as with any photo on the web.\n\nWhen you go to a store, you are on its site, and its own privacy policy applies. We don't send it your name or email."
+      },
+      "cookies": {
+        "title": "Cookies",
+        "text": "We use only the cookies LAMMA needs: to keep you signed in, to finish signing up or signing in, and to remember your language. None are for ads."
+      },
+      "where": {
+        "title": "Where your data is",
+        "text": "The database and the server are in Frankfurt, Germany, so your data is stored outside Egypt. The companies that host them also work from other countries."
+      },
+      "keep": {
+        "title": "How long we keep it",
+        "text": "We keep your data for as long as you have an account. A device is signed out after 60 days without a visit.\n\nWhen you delete your account, your data is deleted at once. The database host keeps a recovery history for up to 6 hours, and then it is gone from there too.\n\nBrands and shared products stay, with nothing that points to you. The reason for a report stays too, without your name or your words."
+      },
+      "rights": {
+        "title": "What you can do",
+        "text": "- Correct your name, username, photo and choices on the account page.\n- Download a copy of everything we hold about you, from \"Your data\" on the account page.\n- Delete your account from the same place, without asking us.\n\nYou can also object to how we use your data, or ask us about it."
+      },
+      "protect": {
+        "title": "How we protect it",
+        "text": "The connection to LAMMA is encrypted, and the database lets each account reach only its own data. No site is completely safe, so use a password you don't use anywhere else."
+      },
+      "young": {
+        "title": "If you are under 18",
+        "text": "Use LAMMA only with the agreement of a parent or guardian. We don't ask for your age."
+      },
+      "changes": {
+        "title": "If this page changes",
+        "text": "We'll change the date at the top. If we start using your data in a new way, we'll say so here first."
+      }
+    },
+    "terms": {
+      "title": "Terms of use",
+      "intro": "The short agreement between you and LAMMA.",
+      "what": {
+        "title": "What LAMMA is",
+        "text": "LAMMA helps you discover fashion, follow brands and keep products from different stores in one place. It is free to use."
+      },
+      "shops": {
+        "title": "Buying happens at the store",
+        "text": "LAMMA doesn't sell anything or take payments. When you buy, you deal with the store itself: price, payment, delivery, returns and warranty are between you and it.\n\nPrices and stock can change after we last read them. Check the store's page before you buy.\n\nA brand on LAMMA isn't necessarily a partner of ours."
+      },
+      "account": {
+        "title": "Your account",
+        "text": "- Use an email address that belongs to you.\n- Keep your password to yourself.\n- If you are under 18, use LAMMA only with the agreement of a parent or guardian."
+      },
+      "add": {
+        "title": "What you add",
+        "text": "You can add public links to brands and products. Please don't:\n\n- Add anything illegal, fake or misleading, or pretend to be a brand.\n- Add links with private information about you or anyone else.\n- Try to break into LAMMA, overload it, or copy its content automatically.\n\nYou let us use the public links and product details you add to run and improve the catalogue. We can correct, hide or remove anything that has been added."
+      },
+      "brands": {
+        "title": "Names and photos",
+        "text": "Brand names, logos and product photos belong to their owners. If something of yours is shown wrongly, use the report button on its page.\n\nThe LAMMA name, logo and design belong to LAMMA."
+      },
+      "limits": {
+        "title": "What we can't promise",
+        "text": "We work to keep LAMMA running and its details right, but it can stop or contain mistakes. We are not responsible for what stores sell or do."
+      },
+      "end": {
+        "title": "Leaving",
+        "text": "You can delete your account at any time from the account page.\n\nWe can close an account that breaks these terms or harms other people."
+      },
+      "changes": {
+        "title": "If the terms change",
+        "text": "We'll change the date at the top. If you don't agree with a change, you can stop using LAMMA and delete your account."
+      },
+      "law": {
+        "title": "Your rights by law",
+        "text": "Nothing here takes away a right that Egyptian law gives you."
+      }
     }
   }
 }

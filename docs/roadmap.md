@@ -59,13 +59,18 @@ Moved to later phases:
 - [x] Sign-in, account photos and brand logos inside the app
 - [ ] The site itself on a free host, with a mail sender
 
+## Before a public launch
+
+- [x] Privacy policy and terms of use, in both languages
+- [ ] Who is responsible for LAMMA and how to reach them, on those pages. Needs the founder
+
 ## Phase 4: Mobile
 
 - [ ] Prove iOS and Android sharing on real devices first
 - [ ] Expo app on the same accounts and data
 - [ ] Photo upload from the device
 - [ ] Push notifications
-- [ ] Account deletion
+- [x] Account deletion, and a copy of your data (built for the web, on the account page)
 
 ## Phase 5: Data and discovery
 

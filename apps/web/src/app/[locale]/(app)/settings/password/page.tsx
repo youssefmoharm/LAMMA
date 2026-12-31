@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { headers } from "next/headers";
 import { PageHeader } from "@/components/page-header";
 import { ChangePasswordForm } from "@/features/auth/forms";
-import { auth } from "@/lib/auth";
+import { getProof } from "@/lib/auth";
 import { requireViewer } from "@/lib/viewer";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -13,8 +12,8 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function PasswordPage() {
   await requireViewer();
-  const [t, logins] = await Promise.all([getTranslations("auth"), auth.api.listUserAccounts({ headers: await headers() })]);
-  const hasPassword = logins.some((login) => login.providerId === "credential");
+  const [t, proof] = await Promise.all([getTranslations("auth"), getProof()]);
+  const hasPassword = proof?.hasPassword ?? true;
   return (
     <div className="page">
       <PageHeader title={t("resetTitle")} intro={t(hasPassword ? "resetIntro" : "addPasswordIntro")} />

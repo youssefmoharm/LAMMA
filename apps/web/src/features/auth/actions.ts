@@ -1,7 +1,6 @@
 "use server";
 
 import { emailSchema, newPasswordSchema, signInSchema, signUpSchema } from "@lamma/core/validation";
-import { isAPIError } from "better-auth/api";
 import { verifyJWT } from "better-auth/crypto";
 import { getLocale } from "next-intl/server";
 import { headers } from "next/headers";
@@ -10,7 +9,7 @@ import { after } from "next/server";
 import { z } from "zod";
 import { redirect } from "@/i18n/navigation";
 import type { ErrorKey } from "@/lib/action-state";
-import { auth } from "@/lib/auth";
+import { auth, refusal } from "@/lib/auth";
 import { forgetUnconfirmed, openedHere, rememberNewAccount, tidy } from "@/lib/auth/accounts";
 import { forgetGuesses, mayEmail, mayGuess } from "@/lib/auth/limits";
 import { env } from "@/lib/env";
@@ -18,17 +17,6 @@ import { failed, formAction, invalid, text, wrong } from "@/lib/form";
 import { canSendEmail } from "@/lib/mail";
 import { safeNext } from "@/lib/safe-next";
 import { getSession } from "@/lib/session";
-
-/** Returns the library's reason for saying no, or null. Anything that broke is thrown on. */
-async function refusal(work: Promise<unknown>): Promise<string | null> {
-  try {
-    await work;
-    return null;
-  } catch (error) {
-    if (!isAPIError(error) || error.statusCode >= 500) throw error;
-    return error.body?.code ?? "UNKNOWN";
-  }
-}
 
 /** Why no email can go out right now, or null. A try only counts when one could. */
 async function emailProblem(email: string): Promise<ErrorKey | null> {

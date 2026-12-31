@@ -136,6 +136,12 @@ export function SignUpForm({ google }: { google: boolean }) {
   return (
     <>
       <Heading title={t("signUpTitle")} intro={t("signUpIntro")} />
+      <p className="mb-6 text-sm text-text-muted">
+        {t.rich("agree", {
+          terms: (chunks) => <Link href="/terms" className={inlineLink}>{chunks}</Link>,
+          privacy: (chunks) => <Link href="/privacy" className={inlineLink}>{chunks}</Link>,
+        })}
+      </p>
       {google && <GoogleOption />}
       <form action={action} className="space-y-5" noValidate>
         <TextField label={t("name")} name="displayName" autoComplete="given-name" maxLength={60} hint={t("nameHint")} defaultValue={state.values?.displayName} error={error("displayName")} />
