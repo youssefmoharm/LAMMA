@@ -29,7 +29,9 @@
     "add": "Add product",
     "addShort": "Add",
     "account": "Account and settings",
-    "library": "Your library"
+    "library": "Your library",
+    "allBrands": "Brands",
+    "signIn": "Sign in"
   },
   "welcome": {
     "headline": "Your style lives in ten different stores. Bring it together.",
@@ -44,7 +46,8 @@
     "organize": "Organize",
     "organizeText": "Group your finds into collections: summer, work, or a birthday list.",
     "buy": "Buy at the source",
-    "buyText": "When you're ready, LAMMA takes you to the original store. They handle payment and delivery."
+    "buyText": "When you're ready, LAMMA takes you to the original store. They handle payment and delivery.",
+    "browse": "Look around first"
   },
   "auth": {
     "signInTitle": "Welcome back",
@@ -185,7 +188,10 @@
     "noResultsText": "Try fewer words or remove a filter.",
     "clear": "Clear search and filters",
     "emptyTitle": "The first brands are on their way",
-    "emptyText": "Brands show up here once several people follow them."
+    "emptyText": "Brands show up here once several people follow them.",
+    "about": "Browse products and brands from different stores, and buy from the original one.",
+    "aboutCategory": "{category} from different brands and stores on LAMMA. You buy from the original store.",
+    "addBrand": "Add a brand"
   },
   "brands": {
     "title": "My Brands",
@@ -309,7 +315,9 @@
     "notFoundText": "The link may be old, or the address mistyped.",
     "goHome": "Go to LAMMA",
     "errorTitle": "Something went wrong on our side",
-    "errorText": "Your information is safe. Try loading this again."
+    "errorText": "Your information is safe. Try loading this again.",
+    "yoursTitle": "This page isn't available",
+    "yoursText": "The link may be old. If you added this product or brand yourself, sign in to see it."
   },
   "directory": {
     "title": "Brands",
@@ -320,7 +328,8 @@
     "clear": "Show all brands",
     "emptyTitle": "The first brands are on their way",
     "emptyText": "Brands show up here once several people follow them.",
-    "add": "Add a brand"
+    "add": "Add a brand",
+    "about": "Egyptian and international brands on LAMMA, each with its products and a link to its own site."
   },
   "filters": {
     "search": "Search",
@@ -398,7 +407,8 @@
     "personal": "These details come from the link you added. Only you see them, and we haven't checked them.",
     "correct": "Correct the details",
     "brandOffer": "Like this store? Follow it, and it joins your brands right away.",
-    "addBrand": "Follow {store}"
+    "addBrand": "Follow {store}",
+    "about": "{product} from {store}. See the details on LAMMA and buy from the original store."
   },
   "library": {
     "saveLabel": "Save {product}",
@@ -419,7 +429,8 @@
     "arrivals": "New arrivals",
     "products": "Products",
     "noProducts": "No products from this brand on LAMMA yet. Follow it and they will show up on your home page.",
-    "added": "Added to your brands."
+    "added": "Added to your brands.",
+    "about": "Products from {brand} on LAMMA, with a link to the original store."
   },
   "admin": {
     "title": "Admin",
@@ -662,7 +673,7 @@
       "intro": "What LAMMA knows about you, why, and how to take it or delete it.",
       "collect": {
         "title": "What we keep",
-        "text": "We keep only what you give us and what you do inside LAMMA:\n\n- Your email, and a scrambled form of your password that can't be read back.\n- Your name, username and photo, if you add them. We remove hidden details such as location from the photo.\n- If you continue with Google: your name, your email and the number Google gives your account. We don't keep Google's keys or your Google photo.\n- Your language, interests, notification choices, and whether you want men's or women's products.\n- The brands you follow, what you save, your collections, and the links and details you add.\n- The products you open on LAMMA, and the times you go from one to its store.\n- The reports you send.\n- The type of browser and device you signed in with, and when.\n\nTo stop misuse, we count some actions, such as wrong passwords, for up to a day against your account, email and network address. We store a code in their place, not the address itself."
+        "text": "We keep only what you give us and what you do inside LAMMA:\n\n- Your email, and a scrambled form of your password that can't be read back.\n- Your name, username and photo, if you add them. We remove hidden details such as location from the photo.\n- If you continue with Google: your name, your email and the number Google gives your account. We don't keep Google's keys or your Google photo.\n- Your language, interests, notification choices, and whether you want men's or women's products.\n- The brands you follow, what you save, your collections, and the links and details you add.\n- The products you open on LAMMA, and the times you go from one to its store.\n- The reports you send.\n- The type of browser and device you signed in with, and when.\n\nTo stop misuse, we count some actions, such as wrong passwords, for up to a day against your account, email and network address. We store a code in their place, not the address itself.\n\nYou can look around without an account. We don't record which products you open then."
       },
       "use": {
         "title": "Why we use it",
@@ -749,5 +760,17 @@
         "text": "Nothing here takes away a right that Egyptian law gives you."
       }
     }
+  },
+  "visitors": {
+    "title": "This needs an account",
+    "text": "Create a free account or sign in, and you'll come back to this page to carry on.",
+    "signIn": "Sign in",
+    "signUp": "Join"
+  },
+  "share": {
+    "share": "Share",
+    "label": "Share {name}",
+    "copied": "Link copied",
+    "failed": "We couldn't copy the link. Copy it from the address bar."
   }
 }

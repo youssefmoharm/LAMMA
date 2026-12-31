@@ -30,10 +30,11 @@ async function leave(db: pg.Client, room: number, max: number, ...parts: string[
      on conflict (key) do update set count = excluded.count, resets_at = excluded.resets_at`, [key, max - room]);
 }
 
+/** The straw hat is left out, because it has no picture to answer with. Ids are random, so it can come first. */
 const publicPhoto = async (db: pg.Client, offset = 0): Promise<string> =>
   (await db.query(
     `select i.id from public.product_images i join public.products p on p.id = i.product_id
-     where p.status = 'published' order by i.id offset $1 limit 1`, [offset])).rows[0].id;
+     where p.status = 'published' and i.url not like '%/straw-hat.jpg' order by i.id offset $1 limit 1`, [offset])).rows[0].id;
 
 /** Follows a new invented store and opens Home, where its products are. Returns its address. */
 async function followStore(page: Page): Promise<string> {
@@ -76,6 +77,18 @@ test("photos stop for a network that asks for too many, and others carry on", as
   // What the browser already has costs nothing, so it is still confirmed.
   expect((await crowd.get(photo, { headers: { "If-None-Match": last.headers().etag! } })).status()).toBe(304);
   expect((await request.get(photo)).status()).toBe(200);
+  await crowd.dispose();
+});
+
+test("pictures for shared links stop for a network that asks for too many", async ({ playwright, db, baseURL }) => {
+  const address = "198.51.100." + (1 + Math.floor(Math.random() * 250));
+  const crowd = await playwright.request.newContext({ baseURL, extraHTTPHeaders: { "X-Forwarded-For": address } });
+  const picture = `/photo/share/${await publicPhoto(db)}`;
+  await leave(db, 1, 300, "share images", address);
+  expect((await crowd.get(picture)).status()).toBe(200);
+  const refused = await crowd.get(picture);
+  expect(refused.status()).toBe(429);
+  expect(refused.headers()["cache-control"]).toBe("no-store");
   await crowd.dispose();
 });
 

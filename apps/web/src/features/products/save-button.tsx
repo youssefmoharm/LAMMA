@@ -10,7 +10,7 @@ type Props = { product: { id: string; title: string; isSaved: boolean }; labelle
 
 export function SaveButton({ product, labelled = false }: Props) {
   const t = useTranslations();
-  const { mark, notify, pickCollections, refreshLists } = useLibrary();
+  const { mark, notify, pickCollections, refreshLists, invite } = useLibrary();
   const { on, pending, set } = useMark(product.id, product.isSaved);
 
   async function restore(collectionIds: string[]) {
@@ -22,6 +22,7 @@ export function SaveButton({ product, labelled = false }: Props) {
   }
 
   async function toggle() {
+    if (invite) return invite();
     if (pending) return;
     if (on) {
       const collections = await set(false, () => unsaveProduct(product.id), (result) => result !== null);
@@ -38,6 +39,7 @@ export function SaveButton({ product, labelled = false }: Props) {
   return (
     <button
       type="button"
+      aria-haspopup={invite ? "dialog" : undefined}
       aria-pressed={on}
       aria-label={t("library.saveLabel", { product: product.title })}
       onClick={toggle}

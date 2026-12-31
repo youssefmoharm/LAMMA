@@ -23,7 +23,7 @@ async function expectSound(page: Page, path: string) {
 for (const locale of ["ar", "en"] as const) {
   test(`${locale}: public pages are accessible and fit the screen`, async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 });
-    for (const path of ["", "/sign-in", "/sign-up", "/forgot-password", "/confirm", "/privacy", "/terms", "/account-deleted", "/nowhere"]) await expectSound(page, `/${locale}${path}`);
+    for (const path of ["", "/sign-in", "/sign-up", "/forgot-password", "/confirm", "/discover", "/discover?q=zzzz", "/discover/brands", "/brand/sample-sole", "/brand/nobody", "/privacy", "/terms", "/account-deleted", "/nowhere"]) await expectSound(page, `/${locale}${path}`);
     await expect(page.locator("html")).toHaveAttribute("dir", locale === "ar" ? "rtl" : "ltr");
   });
   test(`${locale}: app pages are accessible and fit the screen`, async ({ page }) => {
@@ -135,7 +135,7 @@ test("Home opens after onboarding even if the browser asked for it too early", a
 });
 
 test("a file that isn't there is not found, not an error", async ({ request }) => {
-  for (const name of ["favicon.ico", "robots.txt", "sitemap.xml"]) {
+  for (const name of ["favicon.ico", "humans.txt", "sitemap.txt"]) {
     expect((await request.get(`/${name}`)).status(), name).toBe(404);
   }
 });

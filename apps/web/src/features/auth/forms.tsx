@@ -1,7 +1,8 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useActionState, type ReactNode } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useActionState, type ReactNode } from "react";
 import { ButtonLink, buttonStyles } from "@/components/button";
 import { Notice } from "@/components/notice";
 import { SubmitButton } from "@/components/submit-button";
@@ -104,7 +105,7 @@ export function SignInForm({ next, google, notice }: { next?: string; google: bo
         <Link href="/forgot-password" className={inlineLink}>{t("forgot")}</Link>
       </p>
       <Aside>
-        {t("noAccount")} <Link href="/sign-up" className={inlineLink}>{t("signUp")}</Link>
+        {t("noAccount")} <Link href={{ pathname: "/sign-up", query: next ? { next } : {} }} className={inlineLink}>{t("signUp")}</Link>
       </Aside>
     </>
   );
@@ -125,7 +126,16 @@ function Unconfirmed({ email }: { email: string }) {
   );
 }
 
+/** The page is made ahead of time for everyone, so what its address says is read in the browser. */
 export function SignUpForm({ google }: { google: boolean }) {
+  return <Suspense fallback={<SignUp google={google} />}><SignUpFromPage google={google} /></Suspense>;
+}
+
+function SignUpFromPage({ google }: { google: boolean }) {
+  return <SignUp google={google} next={useSearchParams().get("next") ?? undefined} />;
+}
+
+function SignUp({ google, next }: { google: boolean; next?: string }) {
   const t = useTranslations("auth");
   const [state, action] = useActionState(signUp, idle);
   const error = useFieldError(state);
@@ -142,8 +152,9 @@ export function SignUpForm({ google }: { google: boolean }) {
           privacy: (chunks) => <Link href="/privacy" className={inlineLink}>{chunks}</Link>,
         })}
       </p>
-      {google && <GoogleOption />}
+      {google && <GoogleOption next={next} />}
       <form action={action} className="space-y-5" noValidate>
+        {next && <input type="hidden" name="next" value={next} />}
         <TextField label={t("name")} name="displayName" autoComplete="given-name" maxLength={60} hint={t("nameHint")} defaultValue={state.values?.displayName} error={error("displayName")} />
         <TextField label={t("email")} name="email" type="email" autoComplete="email" required defaultValue={email} error={error("email")} />
         <TextField label={t("password")} name="password" type="password" autoComplete="new-password" required hint={t("passwordHint")} error={error("password")} />
@@ -151,7 +162,7 @@ export function SignUpForm({ google }: { google: boolean }) {
         <SubmitButton className="w-full">{t("signUp")}</SubmitButton>
       </form>
       <Aside>
-        {t("haveAccount")} <Link href="/sign-in" className={inlineLink}>{t("signIn")}</Link>
+        {t("haveAccount")} <Link href={{ pathname: "/sign-in", query: next ? { next } : {} }} className={inlineLink}>{t("signIn")}</Link>
       </Aside>
     </>
   );

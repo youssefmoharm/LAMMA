@@ -4,13 +4,13 @@ import { canonicalUrl } from "@lamma/core/urls";
 import { unstable_cache } from "next/cache";
 import { findCatalogue, readCatalogue, type StoreProduct } from "@/lib/stores/catalogue";
 import { FetchFailure } from "@/lib/links/safe-fetch";
-import { asViewer, call } from "@/lib/session";
+import { asViewer, call, getUserId } from "@/lib/session";
 
 export type ShopFor = "men" | "women" | "all";
 export const shopForOptions = ["men", "women", "all"] as const satisfies ShopFor[];
 
-/** What this shopper chose, or else what their interests say. */
-export const getShopFor = async (): Promise<ShopFor> => (await call("my_shop_for", {})) as ShopFor;
+/** What this shopper chose, or else what their interests say. Everything, for a visitor. */
+export const getShopFor = async (): Promise<ShopFor> => ((await getUserId()) ? ((await call("my_shop_for", {})) as ShopFor) : "all");
 
 export type Store = { id: string; slug: string | null; name: string; websiteUrl: string };
 
@@ -110,7 +110,8 @@ export async function getShelves(stores: Store[], shopFor: ShopFor, locale: Loca
   }
   const items = mixed.slice(0, count);
   const links = new Map(items.map((item) => [canonicalUrl(new URL(item.url)), item]));
-  for (const { id, canonical_url: link } of links.size ? await call("my_saved_links", { p_urls: [...links.keys()] }) : []) {
+  const marked = links.size > 0 && (await getUserId()) !== null;
+  for (const { id, canonical_url: link } of marked ? await call("my_saved_links", { p_urls: [...links.keys()] }) : []) {
     const item = links.get(link);
     if (item) item.savedId = id;
   }

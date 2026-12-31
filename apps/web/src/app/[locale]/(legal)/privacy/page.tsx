@@ -2,11 +2,13 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { LegalPage } from "@/features/legal/legal-page";
 import { fixLocale } from "@/i18n/static-locale";
+import { describePublicPage } from "@/lib/public-page";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/privacy">): Promise<Metadata> {
-  await fixLocale(params);
+  const locale = await fixLocale(params);
   const t = await getTranslations("legal.privacy");
-  return { title: t("title"), alternates: { languages: { ar: "/ar/privacy", en: "/en/privacy", "x-default": "/ar/privacy" } } };
+  const title = t("title");
+  return { title, ...describePublicPage({ locale, path: "/privacy", title, description: t("intro") }) };
 }
 
 const sections = ["collect", "use", "others", "companies", "stores", "cookies", "where", "keep", "rights", "protect", "young", "changes"] as const;

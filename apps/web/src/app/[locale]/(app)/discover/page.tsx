@@ -20,17 +20,26 @@ import { ProductGrid } from "@/features/products/product-grid";
 import { ProductImage } from "@/features/products/product-image";
 import { Link } from "@/i18n/navigation";
 import { formatNumber } from "@/lib/format";
+import { describePublicPage } from "@/lib/public-page";
 import { readAmount, readCount, readQuery, without, type Query, type RawQuery } from "@/lib/query";
 
-export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations("discover");
-  return { title: t("title") };
+const names = ["q", "category", "brand", "origin", "new", "min", "max", "sort"] as const;
+type Props = { searchParams: Promise<RawQuery> };
+
+export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
+  const [query, locale, t] = await Promise.all([searchParams.then((raw) => readQuery(raw, names)), getLocale(), getTranslations("discover")]);
+  const { category: slug, ...rest } = query;
+  const category = slug && (await getCategories(locale)).find((item) => item.slug === slug);
+  // Search engines get Discover and its categories. Every other mix of filters is the same products again.
+  if ((slug && !category) || Object.keys(rest).length > 0) return { title: t("title"), robots: { index: false } };
+  const title = category ? category.name : t("title");
+  const description = category ? t("aboutCategory", { category: category.name }) : t("about");
+  return { title, ...describePublicPage({ locale, path: category ? `/discover?category=${category.slug}` : "/discover", title, description }) };
 }
 
-const names = ["q", "category", "brand", "origin", "new", "min", "max", "sort"] as const;
 const sorts = ["newest", "price_asc", "price_desc"] as const;
 
-export default async function DiscoverPage({ searchParams }: { searchParams: Promise<RawQuery> }) {
+export default async function DiscoverPage({ searchParams }: Props) {
   const raw = await searchParams;
   const query = readQuery(raw, names);
   const [locale, t, tFilters] = await Promise.all([getLocale(), getTranslations("discover"), getTranslations("filters")]);
@@ -134,7 +143,11 @@ async function Browse({ locale }: { locale: Locale }) {
     getPopularBrands(locale),
   ]);
   if (latest.items.length === 0 && egyptian.items.length === 0) {
-    return <EmptyState title={t("emptyTitle")} text={t("emptyText")} />;
+    return (
+      <EmptyState title={t("emptyTitle")} text={t("emptyText")}>
+        <ButtonLink href="/add/brand">{t("addBrand")}</ButtonLink>
+      </EmptyState>
+    );
   }
   return (
     <div className="space-y-20">

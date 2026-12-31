@@ -10,7 +10,7 @@ import { z } from "zod";
 import { redirect } from "@/i18n/navigation";
 import type { ErrorKey } from "@/lib/action-state";
 import { auth } from "@/lib/auth";
-import { forgetUnconfirmed, openedHere, rememberNewAccount, tidy } from "@/lib/auth/accounts";
+import { forgetUnconfirmed, openedHere, rememberNewAccount, rememberNext, tidy } from "@/lib/auth/accounts";
 import { forgetGuesses, mayEmail, mayGuess } from "@/lib/auth/limits";
 import { refusal } from "@/lib/auth/refusal";
 import { env } from "@/lib/env";
@@ -38,6 +38,7 @@ export const signUp = formAction(async (form) => {
   await forgetUnconfirmed(email);
   const { user } = await auth.api.signUpEmail({ body: { name, email, password, locale: await getLocale() } });
   await rememberNewAccount(user.id);
+  if (form.has("next")) await rememberNext(safeNext(form.get("next")));
   // The same reply whether or not the address is taken, so that this form
   // cannot be used to find out who has an account.
   return { status: "success", values: { email } };

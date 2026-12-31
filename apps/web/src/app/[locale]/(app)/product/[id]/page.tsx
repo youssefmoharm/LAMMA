@@ -1,37 +1,54 @@
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
-import { cache } from "react";
-import { z } from "zod";
+import { JsonLd } from "@/components/json-ld";
 import { Notice } from "@/components/notice";
 import { SectionHeading } from "@/components/section-heading";
 import { BrandOffer } from "@/features/adding/brand-offer";
 import { getUnlistedStore } from "@/features/adding/data";
-import { getProduct, searchProducts } from "@/features/catalogue";
+import { searchProducts } from "@/features/catalogue";
 import { CollectButton } from "@/features/library/collect-button";
 import { Gallery } from "@/features/products/gallery";
+import { loadProduct } from "@/features/products/load";
 import { PriceTag } from "@/features/products/price";
 import { RecordView, StoreLink } from "@/features/products/product-events";
 import { ProductGrid } from "@/features/products/product-grid";
+import { productSchema } from "@/features/products/product-schema";
 import { SaveButton } from "@/features/products/save-button";
 import { ReportButton } from "@/features/reports/report-button";
+import { ShareButton } from "@/features/share/share-button";
 import { Link } from "@/i18n/navigation";
+import { env } from "@/lib/env";
+import { productPath } from "@/lib/paths";
+import { describePublicPage, summarize } from "@/lib/public-page";
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ from?: string }> };
 
-const loadProduct = cache(async (id: string) =>
-  z.uuid().safeParse(id).success ? getProduct(await getLocale(), id) : null,
-);
-
 export async function generateMetadata({ params }: Pick<Props, "params">): Promise<Metadata> {
-  const product = await loadProduct((await params).id);
-  return { title: product?.title };
+  const [product, locale, t] = await Promise.all([params.then(({ id }) => loadProduct(id)), getLocale(), getTranslations("productPage")]);
+  if (!product) return {};
+  const brand = product.brand?.name;
+  const title = brand && !product.title.includes(brand) ? `${product.title} | ${brand}` : product.title;
+  if (!product.isPublic) return { title, robots: { index: false } };
+  const [photo] = product.photos;
+  return {
+    title,
+    ...describePublicPage({
+      locale,
+      path: productPath(product),
+      title,
+      description: product.description ? summarize(product.description) : t("about", { product: product.title, store: product.merchant }),
+      image: photo ? { url: `/photo/share/${photo}`, alt: product.title } : undefined,
+    }),
+  };
 }
 
 export default async function ProductPage({ params, searchParams }: Props) {
-  const [{ id }, { from }, locale, t] = await Promise.all([params, searchParams, getLocale(), getTranslations("productPage")]);
-  const product = await loadProduct(id);
+  const [{ id: segment }, { from }, locale, t] = await Promise.all([params, searchParams, getLocale(), getTranslations("productPage")]);
+  const product = await loadProduct(segment);
   if (!product) notFound();
+  const { id } = product;
+  const link = `/${locale}${productPath(product)}`;
   const others = product.brand?.slug
     ? (await searchProducts(locale, { p_brand: product.brand.slug, p_sort: "newest" }, 5)).items.filter((item) => item.id !== id).slice(0, 4)
     : [];
@@ -40,6 +57,9 @@ export default async function ProductPage({ params, searchParams }: Props) {
   return (
     <div className="page pt-6 sm:pt-10">
       <RecordView productId={id} />
+      {product.isPublic && (
+        <JsonLd data={productSchema(product, env.siteUrl + link, product.photos.map((photo) => `${env.siteUrl}/photo/${photo}?w=1400`))} />
+      )}
       {(from === "added" || from === "known") && (
         <div className="mb-6"><Notice tone="success">{t(from === "added" ? "added" : product.isPublished ? "known" : "knownOwn")}</Notice></div>
       )}
@@ -83,6 +103,8 @@ export default async function ProductPage({ params, searchParams }: Props) {
             <div className="flex flex-wrap gap-3 pt-2">
               <SaveButton product={product} labelled />
               <CollectButton product={{ id, title: product.title }} />
+              {/* A friend can't open what only this shopper sees, so they get the store's own page. */}
+              <ShareButton link={product.isPublic ? link : product.url} title={product.title} className="min-h-12 flex-1" />
             </div>
           </div>
           {!product.isPublished && product.submissionId && (
