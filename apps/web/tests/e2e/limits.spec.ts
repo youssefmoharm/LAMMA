@@ -166,3 +166,29 @@ test("views stop counting past the limit, and the page still opens", async ({ pa
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   expect(await views()).toBe(1);
 });
+
+test("only photos of openly listed brands are kept by shared caches", async ({ request, db }) => {
+  const name = `quiet-${unique()}`;
+  const brand = (await db.query(
+    "insert into public.brands (slug, name, status, listing) values ($1, $1, 'published', 'private') returning id", [name])).rows[0].id;
+  // Dated long ago, so that it stays out of the lists other tests are reading.
+  const product = (await db.query(
+    `insert into public.products (merchant_id, product_url, canonical_url, source, status, title, published_at, brand_id)
+     select id, $1, $1, 'admin', 'published', $2, '2000-01-01', $3 from public.merchants limit 1 returning id`,
+    [`https://${name}.example/item`, name, brand])).rows[0].id;
+  try {
+    const image = (await db.query(
+      "insert into public.product_images (product_id, url) values ($1, 'https://images.example/linen-dress.jpg') returning id", [product])).rows[0].id;
+    const cache = async () => (await request.get(`/photo/${image}?w=240`)).headers()["cache-control"];
+    expect(await cache()).not.toContain("public");
+    await db.query("update public.brands set listing = 'public' where id = $1", [brand]);
+    expect(await cache()).toContain("public");
+    await db.query("update public.brands set status = 'archived' where id = $1", [brand]);
+    expect(await cache()).not.toContain("public");
+    await db.query("update public.products set brand_id = null where id = $1", [product]);
+    expect(await cache()).toContain("public");
+  } finally {
+    await db.query("delete from public.products where id = $1", [product]);
+    await db.query("delete from public.brands where id = $1", [brand]);
+  }
+});

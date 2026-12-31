@@ -40,10 +40,14 @@ function findAtShop([, image, saved, submission, index]: string[]): Promise<{ ur
       const row = await db
         .selectFrom("product_images as image")
         .innerJoin("products as product", "product.id", "image.product_id")
-        .select(["image.url", "product.status"])
+        .leftJoin("brands as brand", "brand.id", "product.brand_id")
+        .select(["image.url", "product.status", "product.brand_id", "brand.status as brand_status", "brand.listing"])
         .where("image.id", "=", image)
         .executeTakeFirst();
-      return row ? { url: row.url, shared: row.status === "published" } : null;
+      if (!row) return null;
+      // A shared cache would keep showing it to people who may not see the brand.
+      const open = row.brand_id === null || (row.brand_status === "published" && row.listing === "public");
+      return { url: row.url, shared: row.status === "published" && open };
     }
     if (saved) {
       const row = await db.selectFrom("saved_products").select("custom_image_url as url").where("product_id", "=", saved).executeTakeFirst();
