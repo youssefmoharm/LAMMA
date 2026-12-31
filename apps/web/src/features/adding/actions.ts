@@ -2,23 +2,24 @@
 
 import { canonicalUrl, findLink, parsePublicUrl, siteDomain } from "@lamma/core/urls";
 import { brandNameSchema, submissionSchema } from "@lamma/core/validation";
-import type { Functions, SubmissionStatus } from "@lamma/database/types";
+import type { SubmissionStatus } from "@lamma/database/types";
 import { getLocale } from "next-intl/server";
 import { RedirectType } from "next/navigation";
 import { z } from "zod";
 import { redirect } from "@/i18n/navigation";
 import { setFollowing } from "@/features/library/actions";
 import type { ErrorKey, FormState } from "@/lib/action-state";
-import { mayReadLink } from "@/lib/auth/limits";
 import { attempt } from "@/lib/database";
 import { failed, formAction, invalid, text, wrong } from "@/lib/form";
 import type { Extracted } from "@/lib/links/extract";
+import { mayReadLink } from "@/lib/links/limits";
 import { fetchPhoto, resizePhoto } from "@/lib/links/photo";
 import { readPage } from "@/lib/links/read-page";
 import { FetchFailure } from "@/lib/links/safe-fetch";
 import { isFrontPage, isSharedSite, isShortLink, isSocial } from "@/lib/links/sites";
 import { asViewer, call, getUserId } from "@/lib/session";
 import { getBrandOfStore, getSubmission, type Gap } from "./data";
+import { beginSubmission } from "./submissions";
 
 /** Something this shopper can already open: published, or saved by them before. */
 async function findKnown(canonical: string): Promise<string | null> {
@@ -58,14 +59,7 @@ async function read(url: URL): Promise<Reading> {
 
 const channel = z.enum(["paste", "web_share"]).catch("paste");
 
-/** Counts this against the shopper's limit and returns the new submission's id, or null once it is reached. */
-async function begin(args: Functions["begin_submission"]["args"]): Promise<string | null> {
-  const { data, error } = await attempt(call("begin_submission", args));
-  if (error && error.hint !== "rate_limit") throw error;
-  return data ?? null;
-}
-
-/** The same promise for a link that is read without a submission of its own. */
+/** Counts a link that is read without a submission of its own. */
 async function mayRead(): Promise<boolean> {
   const userId = await getUserId();
   return userId !== null && (await mayReadLink(userId));
@@ -97,7 +91,7 @@ export const addLink = formAction(async (form) => {
   const canonical = canonicalUrl(url);
   let known = await findKnown(canonical);
   if (!known) {
-    const id = await begin({ p_url: url.toString(), p_canonical: canonical, p_channel: channel.parse(form.get("channel")), p_kind: "product" });
+    const id = await beginSubmission({ p_url: url.toString(), p_canonical: canonical, p_channel: channel.parse(form.get("channel")), p_kind: "product" });
     if (!id) return failed(form, "linkLimit");
     const reading = await read(url);
     await call("finish_submission", {
@@ -179,7 +173,7 @@ async function sendSite(link: URL, form: FormData): Promise<FormState> {
 
   // The front page is where a brand says its name.
   const home = new URL("/", url);
-  const id = await begin({
+  const id = await beginSubmission({
     p_url: home.toString(), p_canonical: canonicalUrl(home), p_channel: channel.parse(form.get("channel")), p_kind: "brand",
   });
   if (!id) return failed(form, "linkLimit");

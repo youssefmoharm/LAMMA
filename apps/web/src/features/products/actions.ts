@@ -1,9 +1,9 @@
 "use server";
 
 import { z } from "zod";
-import { mayRecord } from "@/lib/auth/limits";
 import { attempt, runAs } from "@/lib/database";
 import { getUserId } from "@/lib/session";
+import { mayRecord } from "./limits";
 
 const input = z.tuple([z.uuid(), z.enum(["view", "outbound_click"])]);
 

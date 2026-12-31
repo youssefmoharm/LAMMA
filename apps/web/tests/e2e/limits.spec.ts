@@ -22,7 +22,7 @@ const unique = () => crypto.randomUUID().slice(0, 8);
 const userId = async (db: pg.Client, email: string): Promise<string> =>
   (await db.query("select id from accounts.users where email = $1", [email])).rows[0].id;
 
-/** Leaves room for this many more tries. The key is made the way lib/auth/limits.ts makes it. */
+/** Leaves room for this many more tries. The key is made the way lib/limits.ts makes it. */
 async function leave(db: pg.Client, room: number, max: number, ...parts: string[]) {
   const key = createHmac("sha256", process.env.AUTH_SECRET!).update(JSON.stringify(parts)).digest("base64url");
   await db.query(
