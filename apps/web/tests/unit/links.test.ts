@@ -211,4 +211,9 @@ it("knows which sites are posts and which are shared by many sellers", () => {
   expect(check("https://notinstagram.com/")).toEqual([false, false]);
   expect(check("https://www.noon.com/egypt-en/")).toEqual([false, true]);
   expect(check("https://nile.myshopify.com/")).toEqual([false, false]);
+  expect(check("https://nile.wuiltstore.com/")).toEqual([false, false]);
+  expect(check("https://www.wuiltstore.com/")).toEqual([false, true]);
+  expect(check("https://a.b.wuiltstore.com/")).toEqual([false, true]);
+  expect(check("https://com.eg/")).toEqual([false, true]);
+  expect(check("https://nile.com.eg/")).toEqual([false, false]);
 });
