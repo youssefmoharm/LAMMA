@@ -1,4 +1,4 @@
-select plan(61);
+select plan(66);
 
 -- Start from an empty catalogue and no staff, so that sample data cannot affect a result.
 delete from products; delete from brands; delete from merchants; delete from user_roles;
@@ -118,6 +118,31 @@ select is((select array_agg(canonical_url) from my_saved_links(array['https://sh
 set local lamma.viewer_id = '00000000-0000-0000-0000-00000000000b';
 select is((select count(*) from my_saved()) + (select count(*) from my_collections()) + (select count(*) from my_brands()), 0::bigint, 'B sees nothing of A''s library');
 select is((select count(*) from my_saved(p_collection => '40000000-0000-0000-0000-000000000001'))::int, 0, 'nor A''s collection by its id');
+
+-- An archived brand takes its products along
+create function pg_temp.shown() returns text language sql as $$
+  select concat_ws(' ', (select count(*) from home_feed() where merchant_name = 'Shop'), (select count(*) from search_products()),
+    (select count(*) from search_products(p_brand => 'delta')), (select count(*) from shop_categories() where slug in ('streetwear', 'sneakers')),
+    (select count(*) from products), (select count(*) from product_images)) $$;
+select is(pg_temp.shown(), '4 4 2 2 4 0', 'B sees four products of two brands');
+reset role;
+update brands set status = 'archived' where slug = 'delta';
+set local role lamma_shopper;
+select is(pg_temp.shown(), '2 2 0 0 2 0', 'and two once a brand is archived');
+select throws_ok($$insert into saved_products (user_id, product_id) values ('00000000-0000-0000-0000-00000000000b', '30000000-0000-0000-0000-000000000003')$$, '42501', null, 'the others cannot be saved');
+set local role lamma_visitor;
+set local lamma.viewer_id = '';
+select is((select count(*) from products) + (select count(*) from search_products()), 4::bigint, 'visitors see the same two');
+set local role lamma_shopper;
+set local lamma.viewer_id = '00000000-0000-0000-0000-00000000000a';
+insert into saved_products (user_id, product_id) values ('00000000-0000-0000-0000-00000000000a', '30000000-0000-0000-0000-000000000001') on conflict do nothing;
+reset role;
+update brands set status = 'archived' where slug = 'nile';
+set local role lamma_shopper;
+select results_eq($$select title, brand_name from my_saved() where id = '30000000-0000-0000-0000-000000000001'$$, $$values ('Canvas tote'::text, null::text)$$, 'whoever saved one keeps it');
+reset role;
+update brands set status = 'published' where slug in ('nile', 'delta');
+set local role lamma_shopper;
 
 -- Moderator
 set local lamma.viewer_id = '00000000-0000-0000-0000-00000000000c';

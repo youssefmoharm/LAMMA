@@ -42,6 +42,12 @@ The app logs in as `lamma_app`, which can reach only the `accounts` schema. For 
 
 **Staff change the catalogue through functions.** Staff accounts have no write access to the tables. Each `admin_*` function checks the role, and a new price or stock level is refused unless someone confirms checking it, which records a reading.
 
+**Who sees a brand is one rule.** `private.can_view_brand`: everyone for a public brand, only the people who follow it or sent its site for a private or held one, and staff. An archived brand is gone for everyone, and its products go with it, except from the library of whoever saved them. Row-level security, the lists, the cards and any page opened by address all use it.
+
+**A brand goes public by itself, and staff look afterwards.** It needs three followers with confirmed accounts at least a day old and different mailboxes, a name stated by its own site, and no other brand of that name that is public, held or taken down. `brands.auto_listed_at` records that no person decided it, and the brand list for staff says so until someone verifies the brand. This slows fake accounts down. It does not stop somebody with three real mailboxes and a day's patience.
+
+**One site is one brand, one platform is not.** `private.site_base` drops only first labels such as `shop.` or `eg.`, so `x.platform.com` never belongs to `platform.com`, listed or not. `src/lib/links/sites.ts` also refuses the platforms' own addresses and public endings such as `com.eg`.
+
 **A pasted link is a claim, not a fact.** Shoppers call the database with their own rights, so what LAMMA's server read for them could also be forged. Those details are stored as personal ones, visible only to that shopper. The shared product stays untitled and pending until staff check it. Staff see what was sent as a suggestion.
 
 **Limits come before the request.** `begin_submission` counts a link against the person and the site before anything is fetched: 20 links in 10 minutes and 100 a day for each person, 30 a minute for each site.

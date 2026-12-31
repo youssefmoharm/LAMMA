@@ -94,6 +94,7 @@ export interface Tables {
     search_text: Computed<string | null>;
     listing: Default<BrandListing>;
     name_confirmed: Default<boolean>;
+    auto_listed_at: Date | null;
   };
   collection_products: {
     collection_id: string;
