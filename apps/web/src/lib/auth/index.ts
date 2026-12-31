@@ -1,6 +1,6 @@
 import "server-only";
 import { betterAuth, type BetterAuthPlugin } from "better-auth";
-import { APIError, createAuthEndpoint, isAPIError } from "better-auth/api";
+import { APIError, createAuthEndpoint } from "better-auth/api";
 import { setSessionCookie } from "better-auth/cookies";
 import { nextCookies } from "better-auth/next-js";
 import { headers } from "next/headers";
@@ -33,37 +33,6 @@ export const auth = betterAuth({
 async function finishReset(userId: string): Promise<void> {
   await markConfirmed(userId);
   await auth.api.startSession({ body: { userId }, headers: await headers() });
-}
-
-/** Returns the library's reason for saying no, or null. Anything that broke is thrown on. */
-export async function refusal(work: Promise<unknown>): Promise<string | null> {
-  try {
-    await work;
-    return null;
-  } catch (error) {
-    if (!isAPIError(error) || error.statusCode >= 500) throw error;
-    return error.body?.code ?? "UNKNOWN";
-  }
-}
-
-/** How long after signing in somebody without a password still counts as having just proved who they are. */
-const recent = 10 * 60_000;
-
-/**
- * Who is signed in and how they can prove it, for a step that cannot be undone.
- * Asks the database, because a device signed out elsewhere keeps its cookie for
- * a few minutes.
- */
-export async function getProof() {
-  const request = { headers: await headers() };
-  const session = await auth.api.getSession({ ...request, query: { disableCookieCache: true } });
-  if (!session) return null;
-  const logins = await auth.api.listUserAccounts(request);
-  return {
-    user: session.user,
-    hasPassword: logins.some((login) => login.providerId === "credential"),
-    justSignedIn: Date.now() - session.session.createdAt.getTime() < recent,
-  };
 }
 
 /** Whether a reset link still works, before asking for a password. Looking does not use it up. */

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Suspense, type ReactNode } from "react";
 import { ButtonLink, buttonStyles } from "@/components/button";
-import { LegalLinks } from "@/components/legal-links";
+import { LegalLinks } from "@/features/legal/legal-links";
 import { LocaleSwitch } from "@/components/locale-switch";
 import { PageHeader } from "@/components/page-header";
 import { SubmitButton } from "@/components/submit-button";

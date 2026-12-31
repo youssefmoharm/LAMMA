@@ -60,7 +60,7 @@ The app logs in as `lamma_app`, which can reach only the `accounts` schema. For 
 
 **Men's or women's is what the store says.** The title decides, then the store's own tags and sections. A product that says neither appears under "Everything" only.
 
-**Leaving takes the person and leaves the catalogue.** Deleting an account is one transaction in the database, whichever way it starts. Foreign keys delete the library, profile, activity, links and sessions, and `private.forget_user` handles what is left:
+**Leaving takes the person and leaves the catalogue.** Deleting an account is one transaction in the database, whichever way it starts. Foreign keys delete the library, profile, activity, links and sessions, and three triggers on `accounts.users` handle what is left, each with one job:
 
 | What | On deletion |
 | --- | --- |
@@ -83,7 +83,7 @@ The password is asked for again. An account without one signs in with Google aga
 - Lists stop at 240 items and ask the shopper to search or filter.
 - Google sign-in is tested against a stand-in for Google, not the real one, because that needs credentials. Its button stays hidden until they are set.
 - The content security policy blocks framing, plugins and base-tag changes. It does not yet restrict scripts, which needs per-request nonces and would stop public pages from being prerendered.
-- The legal pages name nobody until `apps/web/src/lib/operator.ts` is filled in.
+- The legal pages name nobody until `apps/web/src/features/legal/operator.ts` is filled in.
 - Neither legal page has been read by a lawyer. Egypt's data protection law (151 of 2020) may also ask for a licence or a permit to store data abroad.
 - Downloading a copy of your data has no limit on tries. It needs a session and is one query.
 - Signing a device out from elsewhere, for example by changing the password, can take up to five minutes to reach it. Sessions are checked against the database that often.

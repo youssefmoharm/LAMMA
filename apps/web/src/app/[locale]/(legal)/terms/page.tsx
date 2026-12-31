@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { LegalPage } from "@/components/legal-page";
+import { LegalPage } from "@/features/legal/legal-page";
 import { fixLocale } from "@/i18n/static-locale";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/terms">): Promise<Metadata> {
@@ -9,7 +9,20 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/terms">)
   return { title: t("title"), alternates: { languages: { ar: "/ar/terms", en: "/en/terms", "x-default": "/ar/terms" } } };
 }
 
-/** Change the date whenever what the text says changes. */
+const sections = ["what", "shops", "account", "add", "brands", "limits", "end", "changes", "law"] as const;
+/** Change this whenever what the text says changes. */
+const updated = new Date("2026-12-31T12:00:00Z");
+
 export default async function TermsPage({ params }: PageProps<"/[locale]/terms">) {
-  return <LegalPage page="terms" locale={await fixLocale(params)} updated={new Date("2026-12-31T12:00:00Z")} />;
+  const locale = await fixLocale(params);
+  const t = await getTranslations("legal.terms");
+  return (
+    <LegalPage
+      locale={locale}
+      title={t("title")}
+      intro={t("intro")}
+      updated={updated}
+      sections={sections.map((name) => ({ title: t(`${name}.title`), text: t(`${name}.text`) }))}
+    />
+  );
 }

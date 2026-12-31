@@ -1,7 +1,7 @@
 import { symbol } from "@lamma/core/brand";
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
-import { LegalLinks } from "@/components/legal-links";
+import { LegalLinks } from "@/features/legal/legal-links";
 import { LocaleSwitch } from "@/components/locale-switch";
 import { BrandLockup } from "@/components/logo";
 import { Link } from "@/i18n/navigation";

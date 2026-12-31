@@ -25,10 +25,12 @@ where s.product_id = sender.product_id and s.source_url = sender.submitted_url a
 revoke select on public.product_sources from lamma_shopper;
 grant select (id, product_id, source, source_url, payload, retrieved_at) on public.product_sources to lamma_shopper;
 
--- Runs whichever way an account is deleted, in the same transaction. The
--- foreign keys do the rest: they delete the profile, photo, choices, follows,
--- saves, collections, activity, links, sessions and ways of signing in.
-create function private.forget_user() returns trigger
+-- These run whichever way an account is deleted, in the same transaction, and
+-- each has one job. The foreign keys do the rest: they delete the profile,
+-- photo, choices, follows, saves, collections, activity, links, sessions and
+-- ways of signing in.
+
+create function private.keep_an_admin() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
   if exists (select 1 from public.user_roles where user_id = old.id and role = 'admin') then
@@ -38,9 +40,13 @@ begin
       raise exception 'last admin' using errcode = 'P0001', hint = 'last_admin';
     end if;
   end if;
+  return old;
+end $$;
 
-  delete from accounts.codes where value = old.id::text;
-  update public.reports set details = null where reporter_id = old.id and details is not null;
+-- What they sent about brands and products. The catalogue itself stays.
+create function private.forget_contributions() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
   delete from public.product_sources where submitted_by = old.id and source in ('user_submitted', 'public_metadata');
 
   -- A page that only this person sent, and that staff never touched, was never
@@ -68,8 +74,23 @@ begin
       and not exists (select 1 from public.user_followed_brands f where f.brand_id = b.id and f.user_id <> old.id);
   return old;
 end $$;
-create trigger users_forget before delete on accounts.users
-  for each row execute function private.forget_user();
+
+-- Rows that name them without a foreign key, or that outlive them.
+create function private.forget_traces() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  delete from accounts.codes where value = old.id::text;
+  update public.reports set details = null where reporter_id = old.id and details is not null;
+  return old;
+end $$;
+
+-- PostgreSQL runs them by name, so the refusal comes first.
+create trigger users_leaving_1_admin before delete on accounts.users
+  for each row execute function private.keep_an_admin();
+create trigger users_leaving_2_contributions before delete on accounts.users
+  for each row execute function private.forget_contributions();
+create trigger users_leaving_3_traces before delete on accounts.users
+  for each row execute function private.forget_traces();
 
 -- Everything LAMMA holds about whoever is asking, for them to keep. Leaves out
 -- secrets, and what only matters inside the database.

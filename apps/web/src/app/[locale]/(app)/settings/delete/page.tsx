@@ -4,10 +4,9 @@ import { ButtonLink, buttonStyles } from "@/components/button";
 import { Notice } from "@/components/notice";
 import { PageHeader } from "@/components/page-header";
 import { SubmitButton } from "@/components/submit-button";
-import { proveWithGoogle } from "@/features/settings/actions";
-import { DeleteAccountForm } from "@/features/settings/delete-form";
-import { getProof } from "@/lib/auth";
-import { env } from "@/lib/env";
+import { proveWithGoogle } from "@/features/account/actions";
+import { DeleteAccountForm } from "@/features/account/delete-form";
+import { getProof } from "@/lib/auth/proof";
 import { requireViewer } from "@/lib/viewer";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -22,7 +21,9 @@ export default async function DeleteAccountPage({ searchParams }: PageProps<"/[l
   const [t, tAuth, tSettings, proof, { error }] = await Promise.all([
     getTranslations("deletion"), getTranslations("auth"), getTranslations("settings"), getProof(), searchParams,
   ]);
-  const ready = !proof || proof.hasPassword || proof.justSignedIn;
+  // Without a session any more, the form says so when it is sent.
+  const needs = proof?.needs ?? "password";
+  const email = `\u2068${viewer.email}\u2069`;
   return (
     <div className="page">
       <PageHeader title={t("title")} intro={t("intro")} />
@@ -40,18 +41,19 @@ export default async function DeleteAccountPage({ searchParams }: PageProps<"/[l
           <a href="/my-lamma.json" className={buttonStyles("secondary")}>{tSettings("download")}</a>
         </section>
         {typeof error === "string" && <Notice tone="danger">{tAuth("oauthFailed")}</Notice>}
-        {ready ? (
-          <DeleteAccountForm email={viewer.email} hasPassword={proof?.hasPassword ?? true} />
-        ) : (
+        {needs === "google" && (
+          <form action={proveWithGoogle} className="space-y-4">
+            <p>{t("proveGoogle", { email })}</p>
+            <SubmitButton variant="secondary">{tAuth("google")}</SubmitButton>
+          </form>
+        )}
+        {needs === "add-password" && (
           <div className="space-y-4">
-            <p>{t(env.google ? "proveGoogle" : "provePassword", { email: `\u2068${viewer.email}\u2069` })}</p>
-            {env.google ? (
-              <form action={proveWithGoogle}><SubmitButton variant="secondary">{tAuth("google")}</SubmitButton></form>
-            ) : (
-              <ButtonLink href="/settings/password" variant="secondary">{tSettings("changePassword")}</ButtonLink>
-            )}
+            <p>{t("provePassword", { email })}</p>
+            <ButtonLink href="/settings/password" variant="secondary">{tSettings("changePassword")}</ButtonLink>
           </div>
         )}
+        {(needs === "password" || needs === "none") && <DeleteAccountForm email={viewer.email} asksPassword={needs === "password"} />}
       </div>
     </div>
   );

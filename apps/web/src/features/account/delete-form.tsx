@@ -9,7 +9,7 @@ import { TextField } from "@/components/text-field";
 import { useForm } from "@/lib/use-form";
 import { deleteAccount } from "./actions";
 
-export function DeleteAccountForm({ email, hasPassword }: { email: string; hasPassword: boolean }) {
+export function DeleteAccountForm({ email, asksPassword }: { email: string; asksPassword: boolean }) {
   const t = useTranslations();
   const { state, form, error } = useForm(deleteAccount);
   const id = useId();
@@ -29,7 +29,7 @@ export function DeleteAccountForm({ email, hasPassword }: { email: string; hasPa
         </label>
         {unticked && <p id={`${id}-error`} className="mt-1.5 text-sm font-medium text-danger">{unticked}</p>}
       </div>
-      {hasPassword && (
+      {asksPassword && (
         <TextField label={t("auth.currentPassword")} name="password" type="password" autoComplete="current-password" required error={error("password")} />
       )}
       {state.formError && <Notice tone="danger">{t(`errors.${state.formError}`)}</Notice>}

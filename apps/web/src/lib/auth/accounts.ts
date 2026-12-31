@@ -18,7 +18,7 @@ export async function markConfirmed(userId: string): Promise<void> {
 
 /**
  * Deletes an account and everything personal with it, in one transaction. The
- * database decides what that is: see `private.forget_user`. The last
+ * database decides what that is, in triggers on `accounts.users`. The last
  * administrator is refused.
  */
 export async function removeAccount(userId: string): Promise<"removed" | "last_admin"> {
