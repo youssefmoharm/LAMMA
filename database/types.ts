@@ -189,6 +189,7 @@ export interface Tables {
     source_url: string | null;
     payload: Json | null;
     retrieved_at: Default<Date>;
+    submitted_by: string | null;
   };
   product_variants: {
     id: Default<string>;
@@ -355,6 +356,10 @@ export interface Functions {
   complete_onboarding: {
     args: { p_category_ids: string[] | null; p_brand_ids: string[] | null };
     returns: void;
+  };
+  export_my_data: {
+    args: Record<never, never>;
+    returns: Json;
   };
   find_brand: {
     args: { p_domain: string | null };

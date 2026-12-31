@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 import { expect, register, registerAndSkip, test } from "./support";
 
-const pages = ["home", "discover", "discover?q=sample&max=2000", "discover?q=zzzz", "discover/brands", "brand/sample-sole", "brands", "saved", "collections", "add", "add?text=Nothing%20to%20open%20here", "add/brand", "settings", "settings/interests", "reset-password"];
+const pages = ["home", "discover", "discover?q=sample&max=2000", "discover?q=zzzz", "discover/brands", "brand/sample-sole", "brands", "saved", "collections", "add", "add?text=Nothing%20to%20open%20here", "add/brand", "settings", "settings/interests", "settings/delete", "reset-password"];
 
 async function expectSound(page: Page, path: string) {
   await page.goto(path);
@@ -23,7 +23,7 @@ async function expectSound(page: Page, path: string) {
 for (const locale of ["ar", "en"] as const) {
   test(`${locale}: public pages are accessible and fit the screen`, async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 });
-    for (const path of ["", "/sign-in", "/sign-up", "/forgot-password", "/confirm", "/discover", "/discover?q=zzzz", "/discover/brands", "/brand/sample-sole", "/brand/nobody", "/nowhere"]) await expectSound(page, `/${locale}${path}`);
+    for (const path of ["", "/sign-in", "/sign-up", "/forgot-password", "/confirm", "/discover", "/discover?q=zzzz", "/discover/brands", "/brand/sample-sole", "/brand/nobody", "/privacy", "/terms", "/account-deleted", "/nowhere"]) await expectSound(page, `/${locale}${path}`);
     await expect(page.locator("html")).toHaveAttribute("dir", locale === "ar" ? "rtl" : "ltr");
   });
   test(`${locale}: app pages are accessible and fit the screen`, async ({ page }) => {

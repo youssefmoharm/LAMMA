@@ -17,6 +17,21 @@ export async function markConfirmed(userId: string): Promise<void> {
   await sql`update accounts.users set email_verified = true where id = ${userId} and not email_verified`.execute(database);
 }
 
+/**
+ * Deletes an account and everything personal with it, in one transaction. The
+ * database decides what that is, in triggers on `accounts.users`. The last
+ * administrator is refused.
+ */
+export async function removeAccount(userId: string): Promise<"removed" | "last_admin"> {
+  try {
+    await sql`delete from accounts.users where id = ${userId}`.execute(database);
+    return "removed";
+  } catch (error) {
+    if ((error as { hint?: string }).hint === "last_admin") return "last_admin";
+    throw error;
+  }
+}
+
 /** Clears what has run out. Nothing reads these rows any more. */
 export async function tidy(): Promise<void> {
   await sql`delete from accounts.sessions where expires_at < now()`.execute(database);

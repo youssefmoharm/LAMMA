@@ -146,6 +146,12 @@ function SignUp({ google, next }: { google: boolean; next?: string }) {
   return (
     <>
       <Heading title={t("signUpTitle")} intro={t("signUpIntro")} />
+      <p className="mb-6 text-sm text-text-muted">
+        {t.rich("agree", {
+          terms: (chunks) => <Link href="/terms" className={inlineLink}>{chunks}</Link>,
+          privacy: (chunks) => <Link href="/privacy" className={inlineLink}>{chunks}</Link>,
+        })}
+      </p>
       {google && <GoogleOption next={next} />}
       <form action={action} className="space-y-5" noValidate>
         {next && <input type="hidden" name="next" value={next} />}
