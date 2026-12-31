@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { JoinDialog } from "@/features/visitors/join-dialog";
 import { usePathname, useRouter } from "@/i18n/navigation";
 import { CollectionPicker } from "./collection-picker";
 
@@ -15,6 +16,8 @@ type Library = {
   pickCollections: (product: Item) => void;
   /** Reloads the page when what it lists is what just changed. */
   refreshLists: () => void;
+  /** Set for visitors only: asks them to join, in place of whatever needs an account. */
+  invite: (() => void) | null;
 };
 
 const LibraryContext = createContext<Library | null>(null);
@@ -25,10 +28,11 @@ export function useLibrary(): Library {
   return library;
 }
 
-export function LibraryProvider({ children }: { children: ReactNode }) {
+export function LibraryProvider({ signedIn, children }: { signedIn: boolean; children: ReactNode }) {
   const [marks, setMarks] = useState<Record<string, boolean>>({});
   const [toast, setToast] = useState<Toast | null>(null);
   const [picking, setPicking] = useState<Item | null>(null);
+  const [inviting, setInviting] = useState(false);
   const router = useRouter();
   const pathname = usePathname();
 
@@ -39,14 +43,15 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
     if (/^\/(?:saved|collections|brands)(?:\/|$)/.test(pathname)) router.refresh();
   }, [pathname, router]);
   const library = useMemo(
-    () => ({ marks, mark, notify, pickCollections: setPicking, refreshLists }),
-    [marks, mark, notify, refreshLists],
+    () => ({ marks, mark, notify, pickCollections: setPicking, refreshLists, invite: signedIn ? null : () => setInviting(true) }),
+    [marks, mark, notify, refreshLists, signedIn],
   );
 
   return (
     <LibraryContext value={library}>
       {children}
       <CollectionPicker product={picking} onClose={() => setPicking(null)} />
+      <JoinDialog open={inviting} onClose={() => setInviting(false)} />
       <ToastRegion toast={toast} onDone={() => setToast(null)} />
     </LibraryContext>
   );

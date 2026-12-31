@@ -7,12 +7,13 @@ import { useLibrary } from "./library-provider";
 
 export function CollectButton({ product, quiet = false }: { product: { id: string; title: string }; quiet?: boolean }) {
   const t = useTranslations("collections");
-  const { pickCollections } = useLibrary();
+  const { pickCollections, invite } = useLibrary();
   return (
     <button
       type="button"
       aria-label={t("addLabel", { product: product.title })}
-      onClick={() => pickCollections(product)}
+      aria-haspopup="dialog"
+      onClick={() => (invite ? invite() : pickCollections(product))}
       className={
         quiet
           ? "-ms-1 inline-flex min-h-11 items-center gap-1.5 rounded-md px-1 text-start text-sm font-semibold text-brand hover:underline hover:underline-offset-4"

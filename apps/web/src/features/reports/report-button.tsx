@@ -7,6 +7,7 @@ import { Dialog } from "@/components/dialog";
 import { Notice } from "@/components/notice";
 import { SubmitButton } from "@/components/submit-button";
 import { TextArea } from "@/components/text-area";
+import { useLibrary } from "@/features/library/library-provider";
 import { useForm } from "@/lib/use-form";
 import { sendReport } from "./actions";
 
@@ -15,10 +16,11 @@ const reasons = ["wrong_info", "broken_link", "counterfeit", "inappropriate", "o
 
 export function ReportButton(props: Props) {
   const t = useTranslations("report");
+  const { invite } = useLibrary();
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button" aria-haspopup="dialog" onClick={() => setOpen(true)} className="inline-flex min-h-11 items-center text-sm text-text-muted underline decoration-line decoration-2 underline-offset-4 hover:text-text">{t("open")}</button>
+      <button type="button" aria-haspopup="dialog" onClick={() => (invite ? invite() : setOpen(true))} className="inline-flex min-h-11 items-center text-sm text-text-muted underline decoration-line decoration-2 underline-offset-4 hover:text-text">{t("open")}</button>
       <Dialog open={open} onClose={() => setOpen(false)} title={t("title")}><ReportForm {...props} onDone={() => setOpen(false)} /></Dialog>
     </>
   );

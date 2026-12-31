@@ -7,16 +7,22 @@ import { ShowMore } from "@/components/show-more";
 import { BrandGrid } from "@/features/brands/brand-card";
 import { getCategories, listBrands } from "@/features/catalogue";
 import { FilterBar, type Filter } from "@/features/discover/filter-bar";
+import { describePublicPage } from "@/lib/public-page";
 import { readCount, readQuery, without, type RawQuery } from "@/lib/query";
 
-export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations("directory");
-  return { title: t("title") };
+const names = ["q", "category", "origin"] as const;
+type Props = { searchParams: Promise<RawQuery> };
+
+export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
+  const [raw, locale, t] = await Promise.all([searchParams, getLocale(), getTranslations("directory")]);
+  const title = t("title");
+  if (Object.keys(readQuery(raw, names)).length > 0) return { title, robots: { index: false } };
+  return { title, ...describePublicPage({ locale, path: "/discover/brands", title, description: t("about") }) };
 }
 
-export default async function BrandDirectoryPage({ searchParams }: { searchParams: Promise<RawQuery> }) {
+export default async function BrandDirectoryPage({ searchParams }: Props) {
   const raw = await searchParams;
-  const query = readQuery(raw, ["q", "category", "origin"]);
+  const query = readQuery(raw, names);
   const count = readCount(raw);
   const [locale, t, tFilters] = await Promise.all([getLocale(), getTranslations("directory"), getTranslations("filters")]);
   const [categories, brands] = await Promise.all([

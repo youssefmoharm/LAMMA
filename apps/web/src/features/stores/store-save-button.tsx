@@ -13,11 +13,12 @@ type Props = { brandId: string; storeId: string; title: string; savedId: string 
 /** Saves something LAMMA has no record of yet: the first save makes one. */
 export function StoreSaveButton({ brandId, storeId, title, savedId }: Props) {
   const t = useTranslations();
-  const { notify, pickCollections } = useLibrary();
+  const { notify, pickCollections, invite } = useLibrary();
   const { on, pending, set } = useMark(storeId, savedId !== null);
   const [known, setKnown] = useState(savedId);
 
   async function toggle() {
+    if (invite) return invite();
     if (pending) return;
     if (on && known) {
       const collections = await set(false, () => unsaveProduct(known), (result) => result !== null);
@@ -38,6 +39,7 @@ export function StoreSaveButton({ brandId, storeId, title, savedId }: Props) {
   return (
     <button
       type="button"
+      aria-haspopup={invite ? "dialog" : undefined}
       aria-pressed={on}
       aria-busy={pending}
       aria-label={t("library.saveLabel", { product: title })}

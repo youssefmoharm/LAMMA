@@ -7,10 +7,13 @@ import { LocaleSwitch } from "@/components/locale-switch";
 import { BrandLockup } from "@/components/logo";
 import { Link } from "@/i18n/navigation";
 import { fixLocale } from "@/i18n/static-locale";
+import { describePublicPage } from "@/lib/public-page";
 
-export const metadata: Metadata = {
-  alternates: { languages: { ar: "/ar", en: "/en", "x-default": "/ar" } },
-};
+export async function generateMetadata({ params }: PageProps<"/[locale]">): Promise<Metadata> {
+  const locale = await fixLocale(params);
+  const t = await getTranslations("meta");
+  return describePublicPage({ locale, path: "", title: t("title"), description: t("description") });
+}
 
 const steps = ["follow", "save", "organize", "buy"] as const;
 
@@ -45,7 +48,10 @@ export default async function WelcomePage({ params }: PageProps<"/[locale]">) {
         <main className="page relative flex flex-1 flex-col justify-start pt-[9vh] pb-16 lg:justify-center lg:pt-0">
           <h1 className="display max-w-[15ch] text-display rtl:max-w-[18ch]">{t("headline")}</h1>
           <p className="mt-6 max-w-md text-lg">{t("intro")}</p>
-          <div className="mt-9"><ButtonLink href="/sign-up" variant="onDark">{t("create")}</ButtonLink></div>
+          <div className="mt-9 flex flex-wrap items-center gap-x-6 gap-y-3">
+            <ButtonLink href="/sign-up" variant="onDark">{t("create")}</ButtonLink>
+            <Link href="/discover" className="inline-flex min-h-11 items-center font-semibold underline decoration-2 underline-offset-[6px]">{t("browse")}</Link>
+          </div>
         </main>
       </div>
 

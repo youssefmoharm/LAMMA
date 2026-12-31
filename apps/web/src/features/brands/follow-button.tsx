@@ -10,10 +10,11 @@ type Props = { brand: { id: string; name: string; isFollowed: boolean } };
 
 export function FollowButton({ brand }: Props) {
   const t = useTranslations("brands");
-  const { notify, refreshLists } = useLibrary();
+  const { notify, refreshLists, invite } = useLibrary();
   const { on, pending, set } = useMark(brand.id, brand.isFollowed);
 
   async function toggle() {
+    if (invite) return invite();
     if (pending) return;
     const stored = await set(!on, () => setFollowing(brand.id, !on), Boolean);
     if (stored) refreshLists();
@@ -23,6 +24,7 @@ export function FollowButton({ brand }: Props) {
   return (
     <button
       type="button"
+      aria-haspopup={invite ? "dialog" : undefined}
       aria-pressed={on}
       aria-label={t("followLabel", { brand: brand.name })}
       onClick={toggle}

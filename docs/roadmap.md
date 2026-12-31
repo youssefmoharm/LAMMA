@@ -77,7 +77,7 @@ Moved to later phases:
 - [ ] Verified new-arrival, price and availability updates
 - [ ] Brand collections, sizes and colours
 - [ ] Better recommendations
-- [ ] Brand and product pages that open without an account, for sharing and search engines
+- [x] Discover, brand and product pages that open without an account, with sharing pictures, a site map and structured data
 
 ## Phase 6: Business
 

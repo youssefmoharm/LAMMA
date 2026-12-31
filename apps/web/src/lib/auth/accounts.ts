@@ -3,6 +3,7 @@ import { sql } from "kysely";
 import { cookies } from "next/headers";
 import { database } from "@/lib/database";
 import { env } from "@/lib/env";
+import { safeNext } from "@/lib/safe-next";
 
 /**
  * Removes a sign-up that was never confirmed. Anyone can type an address that
@@ -23,15 +24,26 @@ export async function tidy(): Promise<void> {
 }
 
 const newAccount = "lamma.new_account";
+const nextPage = "lamma.next";
+
+const forAnHour = { httpOnly: true, sameSite: "lax", secure: env.siteUrl.startsWith("https://"), maxAge: 60 * 60 } as const;
+
+/** Where to go once the account is ready. The confirmation email comes between the two, so the address can't carry it. */
+export async function rememberNext(path: string): Promise<void> {
+  (await cookies()).set(nextPage, path, forAnHour);
+}
+
+/** The page remembered in this browser, checked again because a cookie can be edited. Once. */
+export async function takeNext(): Promise<string> {
+  const store = await cookies();
+  const path = safeNext(store.get(nextPage)?.value);
+  store.delete(nextPage);
+  return path;
+}
 
 /** Remembers, in this browser, which account was just opened here. See `confirmEmail`. */
 export async function rememberNewAccount(userId: string): Promise<void> {
-  (await cookies()).set(newAccount, userId, {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: env.siteUrl.startsWith("https://"),
-    maxAge: 60 * 60,
-  });
+  (await cookies()).set(newAccount, userId, forAnHour);
 }
 
 /** Whether the account was opened in this browser. True once. */
