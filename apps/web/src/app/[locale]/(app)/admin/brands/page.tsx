@@ -25,6 +25,7 @@ export default async function AdminBrandsPage({ searchParams }: { searchParams: 
               <td>
                 <StatusLabel status={brand.status} />
                 {brand.status === "published" && brand.listing !== "public" && <span className="block text-sm text-text-muted">{t("followersOnly")}</span>}
+                {brand.listing === "public" && brand.auto_listed_at && brand.verification !== "verified" && <span className="block text-sm text-text-muted">{t("autoListed")}</span>}
               </td>
               <td>
                 <span className="flex gap-5">

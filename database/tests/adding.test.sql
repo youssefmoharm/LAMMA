@@ -1,4 +1,4 @@
-select plan(74);
+select plan(87);
 
 delete from products; delete from brands; delete from merchants; delete from user_roles; delete from url_submissions; delete from reports;
 
@@ -97,6 +97,19 @@ select throws_ok(format($$select save_submission(%L, '{"title":"x","collection_i
 -- Brands
 select is((select slug from find_brand('shop.nile.example')), 'nile', 'a shop address finds its brand');
 select is((select count(*) from find_brand('%'))::int, 0, 'wildcards find nothing');
+reset role;
+insert into brands (id, slug, name, website_domain, status) values
+  ('10000000-0000-0000-0000-0000000000a1', 'platform', 'Platform', 'platform.example', 'published'),
+  ('10000000-0000-0000-0000-0000000000a2', 'one-seller', 'One seller', 'one.seller.example', 'published'),
+  ('10000000-0000-0000-0000-0000000000a3', 'com-eg', 'Everything Egyptian', 'com.eg', 'published'),
+  ('10000000-0000-0000-0000-0000000000a4', 'cotton', 'Cotton', 'cotton.com.eg', 'published');
+set local role lamma_shopper;
+select is((select count(*) from find_brand('another.platform.example')) + (select count(*) from find_brand('seller.example')), 0::bigint, 'a platform does not stand for its shops, nor a shop for its platform');
+select is((select count(*) from find_brand('linen.com.eg')) + (select count(*) from find_brand('shop.com.eg')), 0::bigint, 'nobody can claim every address under com.eg');
+select is((select slug from find_brand('eg.cotton.com.eg')), 'cotton', 'a brand under it is still one brand');
+reset role;
+delete from brands where id::text like '%-0000000000a_';
+set local role lamma_shopper;
 select is((select slug from find_brand('gone.example')), null, 'an unpublished brand is not named');
 insert into ids select 'brand', begin_submission('https://www.delta.example/about', 'https://delta.example/about', 'paste', 'brand');
 select finish_submission(pg_temp.id('brand'), 'extracted', null, '{"title":"Delta"}');
@@ -104,18 +117,27 @@ select is(submit_brand(pg_temp.id('brand'), 'Dleta'), 'published', 'a new brand 
 select results_eq('select name from my_brands()', $$values ('Dleta'::text)$$, 'and is followed at once');
 select is((select count(*) from list_brands('Dleta'))::int, 1, 'whoever added it finds it');
 select pg_temp.become('a');
-insert into ids select 'brand-a', begin_submission('https://delta.example/', 'https://delta.example/', 'paste', 'brand');
-select finish_submission(pg_temp.id('brand-a'), 'failed', 'blocked', null);
-select is((select slug from find_brand('delta.example')), null, 'a name nobody checked is not shown to others');
-select is((select count(*) from list_brands('Dleta'))::int, 0, 'and the brand is not in their lists');
-select is((select count(*) from suggested_brands(24) where name = 'Dleta')::int, 0, 'or suggestions');
+select results_eq($$select status::text, slug, name from find_brand('delta.example')$$, $$values ('published'::text, null::text, null::text)$$, 'a name nobody checked is not shown to others');
+select is((select count(*) from brands where slug = 'delta-example')::int, 0, 'nor is the brand by its address');
+select throws_ok($$insert into user_followed_brands (user_id, brand_id) select '00000000-0000-0000-0000-00000000000a', id from find_brand('delta.example')$$, '42501', null, 'or followed by its id');
+select throws_ok($$insert into reports (reporter_id, brand_id, reason) select '00000000-0000-0000-0000-00000000000a', id, 'other' from find_brand('delta.example')$$, '42501', null, 'or reported');
 reset role;
 insert into products (id, brand_id, merchant_id, title, product_url, canonical_url, source, status, published_at)
   select '30000000-0000-0000-0000-0000000000dd', b.id, m.id, 'Dleta scarf', 'https://delta.example/s', 'https://delta.example/s', 'admin', 'published', now()
   from brands b, merchants m where b.slug = 'delta-example' limit 1;
 set local role lamma_shopper;
+select is((select count(*) from products where title = 'Dleta scarf') + (select count(*) from search_products(p_brand => 'delta-example')), 0::bigint, 'its products have no page either');
+insert into ids select 'guess', begin_submission('https://shop.example/guess', 'https://shop.example/guess', 'paste', 'product');
+select finish_submission(pg_temp.id('guess'), 'partial', 'incomplete', '{}');
+select save_submission(pg_temp.id('guess'), '{"title":"Guess","brand":"dleta"}');
+select results_eq($$select brand_name, brand_slug from my_saved('guess')$$, $$values ('dleta'::text, null::text)$$, 'typing its name does not lead to it');
+delete from saved_products where custom_title = 'Guess';
+insert into ids select 'brand-a', begin_submission('https://delta.example/', 'https://delta.example/', 'paste', 'brand');
+select finish_submission(pg_temp.id('brand-a'), 'failed', 'blocked', null);
+select is((select count(*) from list_brands('Dleta'))::int, 0, 'and the brand is not in their lists');
+select is((select count(*) from suggested_brands(24) where name = 'Dleta')::int, 0, 'or suggestions');
 select is((select count(*) from home_feed(p_limit => 240) where title = 'Dleta scarf') + (select count(*) from search_products('Dleta scarf')), 0::bigint, 'and neither are its products');
-select is((select count(*) from search_products(p_brand => 'delta-example'))::int, 1, 'except on the brand''s own page');
+select is((select count(*) from search_products(p_brand => 'delta-example'))::int, 1, 'except on the brand''s own page, once they send its site too');
 select is((select count(*) from shop_categories() where cover like '%://%')::int, 0, 'category photos are keys, not shop addresses');
 select pg_temp.become('b');
 select is((select count(*) from home_feed(p_limit => 240) where title = 'Dleta scarf') + (select count(*) from search_products('Dleta scarf')), 2::bigint, 'its followers have them');
@@ -133,20 +155,31 @@ create function pg_temp.listing() returns text language sql as $$ select listing
 create function pg_temp.follow(who text) returns void language sql as $$
   insert into public.user_followed_brands (user_id, brand_id)
     select ('00000000-0000-0000-0000-00000000000' || who)::uuid, id from public.brands where slug = 'delta-example' $$;
-update accounts.users set email_verified = true where id::text like '00000000-0000-0000-0000-00000000000_';
-insert into accounts.users (id, email, name, email_verified) values
-  ('00000000-0000-0000-0000-00000000000d', 'd@test.example', 'D', false), ('00000000-0000-0000-0000-00000000000e', 'e@test.example', 'E', true),
-  ('00000000-0000-0000-0000-00000000000f', 'f@test.example', 'F', true);
+create function pg_temp.person(who text, address text, confirmed boolean, age interval) returns void language sql as $$
+  insert into accounts.users (id, email, name, email_verified, created_at)
+    values (('00000000-0000-0000-0000-00000000000' || who)::uuid, address, who, confirmed, now() - age) $$;
+update accounts.users set email_verified = true, created_at = now() - interval '2 days' where id::text like '00000000-0000-0000-0000-00000000000_';
+update accounts.users set email = 'nour.ali@gmail.com' where id = '00000000-0000-0000-0000-00000000000b';
+select pg_temp.person('d', 'd@test.example', false, '2 days'), pg_temp.person('e', 'nourali+2@googlemail.com', true, '2 days'),
+  pg_temp.person('f', 'f@test.example', true, '1 hour'), pg_temp.person('1', 'g@test.example', true, '2 days');
 select is(pg_temp.listing(), 'private', 'two followers are not enough');
 select pg_temp.follow('d');
 select is(pg_temp.listing(), 'private', 'an unconfirmed account does not count');
-insert into brands (id, slug, name) values ('10000000-0000-0000-0000-00000000000f', 'real-delta', 'DELTA');
-update brands set status = 'published' where slug = 'real-delta';
 select pg_temp.follow('e');
-select is(pg_temp.listing(), 'private', 'a copy of a public brand''s name stays out');
-delete from brands where slug = 'real-delta';
+select is(pg_temp.listing(), 'private', 'nor does a second spelling of one mailbox');
 select pg_temp.follow('f');
-select is(pg_temp.listing(), 'public', 'three confirmed people put it in front of everyone');
+select is(pg_temp.listing(), 'private', 'nor an account opened today');
+insert into brands (id, slug, name, name_ar, status) values ('10000000-0000-0000-0000-00000000000f', 'real-delta', 'Real', 'DELTA', 'published');
+update accounts.users set created_at = now() - interval '2 days' where id = '00000000-0000-0000-0000-00000000000f';
+insert into user_followed_brands (user_id, brand_id) values ('00000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-00000000000f');
+select is(pg_temp.listing(), 'private', 'a copy of a public brand''s name stays out');
+update brands set status = 'archived' where slug = 'real-delta';
+insert into user_followed_brands (user_id, brand_id) values ('00000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001');
+select is(pg_temp.listing(), 'private', 'also when staff took that brand down');
+delete from brands where slug = 'real-delta';
+insert into user_followed_brands (user_id, brand_id) values ('00000000-0000-0000-0000-00000000000f', '10000000-0000-0000-0000-000000000001');
+select is(pg_temp.listing(), 'public', 'three confirmed people put it in front of everyone, at the next follow of any brand');
+select isnt((select auto_listed_at from brands where slug = 'delta-example'), null, 'and staff can tell that nobody checked it');
 set local role lamma_visitor;
 set local lamma.viewer_id = '';
 select is((select count(*) from list_brands('Delta'))::int, 1, 'visitors included');
@@ -158,6 +191,11 @@ reset role;
 delete from user_followed_brands where user_id = '00000000-0000-0000-0000-00000000000f' and brand_id = (select id from brands where slug = 'delta-example');
 select pg_temp.follow('f');
 select is(pg_temp.listing(), 'held', 'and followers do not undo that');
+delete from user_followed_brands where user_id = '00000000-0000-0000-0000-00000000000b';
+set local role lamma_shopper;
+select pg_temp.become('b');
+select lives_ok($$insert into user_followed_brands (user_id, brand_id) select '00000000-0000-0000-0000-00000000000b', id from brands where slug = 'delta-example'$$, 'whoever sent its site can follow it again');
+reset role;
 set local role lamma_shopper;
 select pg_temp.become('a');
 
@@ -172,11 +210,11 @@ select throws_ok($$select begin_submission('https://many.example/' || n, 'https:
 
 -- Staff
 select pg_temp.become('c');
-select is((select array_agg(payload ->> 'title' order by payload ->> 'title') from product_sources), array['B''s coat', 'Hat', 'My coat'], 'staff see what each shopper first sent');
+select is((select array_agg(payload ->> 'title' order by payload ->> 'title') from product_sources), array['B''s coat', 'Guess', 'Hat', 'My coat'], 'staff see what each shopper first sent');
 select results_eq('select target_name, reason from admin_reports()', $$values ('Checked coat'::text, 'wrong_info'::text)$$, 'staff see the report');
 select admin_resolve_report((select id from admin_reports()));
 select is((admin_overview() ->> 'open_reports')::int, 0, 'and can close it');
-select is((select sum(attempts) from admin_failed_links())::int, 3, 'staff see which shops could not be read');
+select is((select sum(attempts) from admin_failed_links())::int, 4, 'staff see which shops could not be read');
 reset role;
 update products set title = 'Wool coat', status = 'published', published_at = now() where id = pg_temp.id('product');
 set local role lamma_shopper;

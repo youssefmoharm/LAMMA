@@ -256,6 +256,8 @@ test("add a brand that nobody else sees, then have staff show it to everyone", a
   await someone.goto(`/en/discover/brands?q=${name}`);
   await expect(someone.getByRole("heading", { level: 1 })).toBeVisible();
   await expect(someone.getByRole("button", { name: `Follow ${name}` })).toHaveCount(0);
+  await someone.goto(`/en/brand/${name}-example`);
+  await expect(someone.getByRole("heading", { name: "This page isn't here" })).toBeVisible();
 
   const staff = await (await browser.newContext({ baseURL: "http://localhost:3000" })).newPage();
   await staff.goto("/en/sign-in");
