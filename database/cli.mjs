@@ -121,7 +121,7 @@ async function test() {
       await client.query("begin");
       try {
         await client.query(read("tests/tap.sql"));
-        await client.query("grant lamma_visitor, lamma_shopper, lamma_app to current_user with inherit false, set true");
+        await client.query("grant lamma_visitor, lamma_shopper, lamma_keeper, lamma_app to current_user with inherit false, set true");
         await client.query("set local search_path = public, tap");
         await client.query(sql);
       } catch (error) {

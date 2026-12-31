@@ -9,7 +9,9 @@ import { getRoles } from "@/features/admin/data";
 import { signOut } from "@/features/auth/actions";
 import { getInterestIds, getCategories } from "@/features/catalogue";
 import { AvatarForm, NotificationsForm, ProfileForm } from "@/features/settings/forms";
+import { Link } from "@/i18n/navigation";
 import { runAs } from "@/lib/database";
+import { canSendEmail } from "@/lib/mail";
 import { requireViewer } from "@/lib/viewer";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -17,7 +19,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("title") };
 }
 
-function Section({ title, intro, children }: { title: string; intro?: string; children: ReactNode }) {
+function Section({ title, intro, children }: { title: string; intro?: ReactNode; children: ReactNode }) {
   return (
     <section className="grid gap-6 border-t border-line py-10 md:grid-cols-[1fr_2fr] md:gap-12">
       <div>
@@ -27,6 +29,12 @@ function Section({ title, intro, children }: { title: string; intro?: string; ch
       <div className="max-w-lg space-y-8">{children}</div>
     </section>
   );
+}
+
+/** Said only while it is true. Asking the mail server can take a moment, so the page does not wait for it. */
+async function EmailedToo() {
+  const [works, t] = await Promise.all([canSendEmail(), getTranslations("settings")]);
+  return works ? <> {t("notificationsEmail")}</> : null;
 }
 
 export default async function SettingsPage() {
@@ -67,7 +75,15 @@ export default async function SettingsPage() {
       <Section title={t("language")}>
         <Suspense><LocaleSwitch signedIn className="-ms-2 underline underline-offset-4" /></Suspense>
       </Section>
-      <Section title={t("notifications")} intro={t("notificationsIntro")}>
+      <Section
+        title={t("notifications")}
+        intro={
+          <>
+            {t.rich("notificationsIntro", { link: (words) => <Link href="/alerts" className="underline underline-offset-4">{words}</Link> })}
+            <Suspense><EmailedToo /></Suspense>
+          </>
+        }
+      >
         <NotificationsForm
           current={{
             newProducts: preferences.notify_new_products,

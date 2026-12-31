@@ -4,7 +4,7 @@
 
 The browser talks only to Next.js, and Next.js talks to Postgres as the signed-in shopper. Nothing in the browser can reach the database, and the session cookie is `httpOnly`. The database is plain Postgres. It is hosted on Neon, and nothing in it depends on Neon.
 
-The app logs in as `lamma_app`, which can reach only the `accounts` schema. For everything else, `src/lib/database.ts` opens a transaction, switches to `lamma_shopper` or `lamma_visitor`, and sets who is asking. Row-level security reads that. The owner's login, which could bypass it, is used only for migrations and never given to the app.
+The app logs in as `lamma_app`, which can reach only the `accounts` schema. For everything else, `src/lib/database.ts` opens a transaction, switches to `lamma_shopper` or `lamma_visitor`, and sets who is asking. The daily job uses a third role, `lamma_keeper`. Row-level security reads that. The owner's login, which could bypass it, is used only for migrations and never given to the app.
 
 `src/proxy.ts` refreshes the session and resolves the language on each page request. Its redirects are a convenience. Each section listed in `src/lib/sections.ts` checks the session again in its own layout (`MembersOnly`), and the database has the final say.
 
@@ -64,6 +64,12 @@ The app logs in as `lamma_app`, which can reach only the `accounts` schema. For 
 
 **Stores can see who is asking.** Each request names `/agent-profile.json`, which says that LAMMA only searches catalogues. Requests are not signed: a signature from an address that is not registered with Shopify is refused (401), while an unsigned one is answered at the lowest limits. The stores' own guidance asks for signatures, so register LAMMA with Shopify (Web Bot Auth) before traffic grows.
 
+**A price alert rests on two prices read from the store.** Once a day, `/api/cron/prices` reads the products people saved, then the published ones, through `readCurrentOffer`. `keeper_record_price` keeps the reading and tells each shopper whose price fell by 5% or more. "Before" is the highest price since they saved the product or were last told, and never more than when they saved it, so raising a price first does not make a sale. A price that somebody typed never counts. A reading in another currency, or outside a third to three times the known price, is not kept.
+
+**The daily job is polite and has little power.** It asks one store for one page at a time, rests two seconds in between, reads at most 80 products from a store in a run, follows `robots.txt`, and leaves a store that refuses until the next day. A page that fails is tried again after 2 days, then 4, up to 14. It works as `lamma_keeper`, which can call the `keeper_` functions and read no table. Vercel starts it with `CRON_SECRET`, and without that setting it never runs.
+
+**Alerts are on the site first, and in an email when the sender works.** The job asks the mail server before it writes to anybody. It sends one email per person, about alerts from the last two days that they have not opened. The account page mentions email only while the sender works.
+
 **Men's or women's is what the store says.** The title decides, then the store's own tags and sections. A product that says neither appears under "Everything" only.
 
 **Discover, brands and products open without an account.** Anything personal asks the visitor to join and brings them back to the same page. The database is asked as `lamma_visitor`, so a page is public exactly when its brand and product are. What a shopper added for themselves, and brands only their followers see, answer 404 like something that does not exist, and Share gives the store's own link instead.
@@ -80,6 +86,8 @@ The app logs in as `lamma_app`, which can reach only the `accounts` schema. For 
 
 ## Known limits
 
+- Vercel's free plan starts the price check once a day, some time within the hour, and stops it after five minutes. That is enough for about 600 products a day at the most, and 80 from one store. The rest wait for the next days, longest unread first.
+- Sizes and colours at different prices give no single price, so those products get no alerts.
 - Visits without an account wake the database, so crawlers use up some of Neon's free hours. Public pages are not cached yet.
 - The site map lists the newest 20,000 products.
 - Visitors are not counted, so staff see store visits by signed-in shoppers only.

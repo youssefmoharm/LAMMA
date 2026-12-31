@@ -144,6 +144,15 @@ export interface Tables {
     observation_id: string | null;
     read_at: Date | null;
     created_at: Default<Date>;
+    old_price: number | null;
+    emailed_at: Date | null;
+  };
+  price_checks: {
+    product_id: string;
+    checked_at: Date | null;
+    next_at: Date;
+    failures: Default<number>;
+    reason: string | null;
   };
   product_categories: {
     id: Default<string>;
@@ -324,6 +333,10 @@ export interface Functions {
     args: Record<never, never>;
     returns: Json;
   };
+  admin_record_reading: {
+    args: { p_product: string | null; p_price: number | null; p_original: number | null; p_currency: string | null; p_availability: Availability | null };
+    returns: string;
+  };
   admin_reports: {
     args: Record<never, never>;
     returns: { id: string; reason: string; details: string; created_at: Date; kind: string; target_id: string; target_name: string }[];
@@ -368,9 +381,33 @@ export interface Functions {
     args: { p_at?: Date | null; p_limit?: number | null };
     returns: ProductCard[];
   };
+  keeper_alerts_emailed: {
+    args: { p_ids: string[] | null };
+    returns: void;
+  };
+  keeper_price_failed: {
+    args: { p_product: string | null; p_reason: string | null };
+    returns: void;
+  };
+  keeper_record_price: {
+    args: { p_product: string | null; p_price: number | null; p_original: number | null; p_currency: string | null; p_availability: Availability | null };
+    returns: number;
+  };
+  keeper_take_products: {
+    args: { p_limit: number | null; p_per_store: number | null };
+    returns: { id: string; url: string; store: string; price: number; currency_code: string }[];
+  };
+  keeper_unsent_alerts: {
+    args: { p_people: number | null };
+    returns: { user_id: string; email: string; locale: string; alert_id: string; title: string; old_price: number; new_price: number; currency_code: string }[];
+  };
   list_brands: {
     args: { p_query?: string | null; p_category?: string | null; p_origin?: string | null; p_limit?: number | null };
     returns: BrandCard[];
+  };
+  my_alerts: {
+    args: { p_limit?: number | null };
+    returns: { id: string; created_at: Date; is_new: boolean; product_id: string; title: string; photo: string; brand_slug: string; brand_name: string; brand_name_ar: string; merchant_name: string; is_personal: boolean; old_price: number; new_price: number; currency_code: string; read_from_store_at: Date; later_price: number }[];
   };
   my_brand_stores: {
     args: Record<never, never>;

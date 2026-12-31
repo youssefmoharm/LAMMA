@@ -49,7 +49,7 @@ export type Page<T> = { items: T[]; hasMore: boolean };
 
 const staleAfterDays = 14;
 
-const localName = (row: { name: string | null; name_ar: string | null }, locale: Locale): string =>
+export const localName = (row: { name: string | null; name_ar: string | null }, locale: Locale): string =>
   (locale === "ar" && row.name_ar) || (row.name ?? "");
 
 const toCategory = (row: { id: string; slug: string; name_en: string; name_ar: string }, locale: Locale): Category => ({

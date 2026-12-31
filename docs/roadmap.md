@@ -64,6 +64,7 @@ Moved to later phases:
 - [ ] Prove iOS and Android sharing on real devices first
 - [ ] Expo app on the same accounts and data
 - [ ] Photo upload from the device
+- [x] Price drop alerts for saved products, on the site, and by email once a sender works
 - [ ] Push notifications
 - [ ] Account deletion
 

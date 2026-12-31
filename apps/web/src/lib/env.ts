@@ -14,6 +14,8 @@ export const env = {
   smtpUrl: required("SMTP_URL"),
   mailFrom: required("MAIL_FROM"),
   siteUrl: required("NEXT_PUBLIC_SITE_URL"),
+  /** Vercel sends this with each scheduled request. Without it, nothing scheduled runs. */
+  cronSecret: process.env.CRON_SECRET || null,
   /** "Continue with Google" shows only when both are set. */
   google:
     process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET

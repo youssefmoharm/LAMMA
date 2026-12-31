@@ -53,7 +53,7 @@ test("paste a link and it is saved, then correct, remove and undo", async ({ pag
   await expect(main.getByText("Saved to your LAMMA.")).toBeVisible();
   await expect(main.getByRole("heading", { level: 1 })).toHaveText("My linen skirt");
   await expect(main).toContainText("EGP 1,450");
-  await expect(main).toContainText("The price when you added it");
+  await expect(main).toContainText("The price on");
   await expect(main).toContainText("Only you see them");
   await expect(main.getByRole("link", { name: "Sample Linen", exact: true }).first()).toBeVisible();
   await expect(main.getByRole("link", { name: "Visit original store" })).toHaveAttribute("href", link);

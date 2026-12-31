@@ -57,22 +57,32 @@ export class DatabaseFailure extends Error {
   }
 }
 
-/**
- * Runs `work` in one transaction as this shopper, or as a visitor. Row-level
- * security decides what that can reach.
- */
-export async function runAs<T>(userId: string | null, work: (db: Db) => Promise<T>): Promise<T> {
+type Role = "lamma_shopper" | "lamma_visitor" | "lamma_keeper";
+
+async function inRole<T>(role: Role, viewerId: string, work: (db: Db) => Promise<T>): Promise<T> {
   try {
     return await database.transaction().execute(async (db) => {
       // Both settings end with the transaction, so the connection's next user starts with neither.
-      await sql`select set_config('role', ${userId ? "lamma_shopper" : "lamma_visitor"}, true),
-        set_config('lamma.viewer_id', ${userId ?? ""}, true)`.execute(db);
+      await sql`select set_config('role', ${role}, true), set_config('lamma.viewer_id', ${viewerId}, true)`.execute(db);
       return work(db);
     });
   } catch (error) {
     throw error instanceof Error ? new DatabaseFailure(error) : error;
   }
 }
+
+/**
+ * Runs `work` in one transaction as this shopper, or as a visitor. Row-level
+ * security decides what that can reach.
+ */
+export const runAs = <T>(userId: string | null, work: (db: Db) => Promise<T>): Promise<T> =>
+  inRole(userId ? "lamma_shopper" : "lamma_visitor", userId ?? "", work);
+
+type KeeperFunction = Extract<keyof Functions, `keeper_${string}`>;
+
+/** For the daily job, which works for nobody in particular. Its role can call these functions and nothing else. */
+export const callAsKeeper = <Name extends KeeperFunction>(name: Name, args: Functions[Name]["args"]) =>
+  inRole("lamma_keeper", "", (db) => callFunction(db, name, args));
 
 /** Calls one of LAMMA's own database functions. An argument left out keeps its default. */
 export async function callFunction<Name extends keyof Functions>(

@@ -5,7 +5,7 @@ import { ShowMore } from "@/components/show-more";
 import { grid } from "@/features/products/product-grid";
 import { Link } from "@/i18n/navigation";
 import type { Query } from "@/lib/query";
-import { getShelves, type ShopFor, type Store } from "./data";
+import { getShelves, wishFor, type ShopFor, type Store } from "./data";
 import { StoreCard } from "./store-card";
 
 /** The address keeps how many of these are shown under its own name, apart from any other list on the page. */
@@ -33,7 +33,7 @@ function Sites({ stores, text }: { stores: Store[]; text: string }) {
 /** Products read from these brands' own stores. Slow stores are waited for here, so wrap it in Suspense. */
 export async function Shelves({ stores, shopFor, count, query = {} }: { stores: Store[]; shopFor: ShopFor; count: number; query?: Query }) {
   const [locale, t] = await Promise.all([getLocale() as Promise<Locale>, getTranslations("stores")]);
-  const { items, hasMore, none, failed } = await getShelves(stores, shopFor, locale, count);
+  const { items, hasMore, none, failed } = await getShelves(stores, wishFor(shopFor), locale, count);
   const open = none.length + failed.length < stores.length;
   return (
     <>

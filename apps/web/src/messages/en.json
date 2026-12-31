@@ -290,9 +290,10 @@
     "language": "Language",
     "interests": "Interests",
     "notifications": "Notifications",
-    "notificationsIntro": "Updates aren't being sent yet. When they are, we'll follow these choices and only tell you about changes we've verified.",
+    "notificationsIntro": "Price drop alerts show up on your <link>alerts page</link>. The other notifications haven't started yet. When they do, we'll follow your choices.",
+    "notificationsEmail": "We email you the price alerts too.",
     "newProducts": "New products from brands I follow",
-    "priceChanges": "Price changes on saved products",
+    "priceChanges": "A saved product gets cheaper",
     "availability": "Saved products that become unavailable",
     "promotions": "Promotions from brands I follow",
     "saveNotifications": "Save notifications",
@@ -359,7 +360,7 @@
     "priceChecked": "Price checked {date}",
     "priceStale": "Last checked {date}. It may have changed.",
     "photo": "Photo {number} of {total}",
-    "priceAdded": "The price when you added it, {date}"
+    "priceAdded": "The price on {date}"
   },
   "stores": {
     "title": "From brands you follow",
@@ -635,6 +636,14 @@
       "text": "Someone just tried to open a new LAMMA account with this email address, and it already has one. If that was you, sign in instead.",
       "action": "Sign in",
       "note": "Forgot your password? You can choose a new one on the sign-in page. If this wasn't you, ignore this email."
+    },
+    "prices": {
+      "subject": "{count, plural, one {Something you saved got cheaper} other {# things you saved got cheaper}}",
+      "title": "{count, plural, one {It got cheaper} other {They got cheaper}}",
+      "text": "We read these prices from the stores' own sites. They can change again, so check there before you buy.",
+      "item": "Was {before}, now {now}",
+      "action": "Open your alerts",
+      "note": "You got this because your price drop alerts are on. You can turn them off on your account page in LAMMA."
     }
   },
   "visitors": {
@@ -648,5 +657,19 @@
     "label": "Share {name}",
     "copied": "Link copied",
     "failed": "We couldn't copy the link. Copy it from the address bar."
+  },
+  "alerts": {
+    "title": "Alerts",
+    "intro": "We check the prices of what you saved on the stores' own sites. Anything that drops by 5% or more shows up here.",
+    "newCount": "{count, plural, one {# new alert} other {# new alerts}}",
+    "new": "New",
+    "dropped": "{percent} less",
+    "read": "Store price on {date}",
+    "later": "The price has changed since, to {price}.",
+    "emptyTitle": "No alerts yet",
+    "emptyText": "Save the products you like. We check their prices daily where we can, and whatever gets cheaper shows up here.",
+    "emptyAction": "See what you saved",
+    "off": "Your price drop alerts are turned off.",
+    "turnOn": "Turn them on in your account"
   }
 }

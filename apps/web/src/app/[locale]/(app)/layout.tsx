@@ -5,6 +5,7 @@ import { Avatar } from "@/components/avatar";
 import { ButtonLink } from "@/components/button";
 import { LocaleSwitch } from "@/components/locale-switch";
 import { BrandLockup } from "@/components/logo";
+import { AlertsLink } from "@/features/alerts/alerts-link";
 import { LibraryProvider } from "@/features/library/library-provider";
 import { InstallListener } from "@/features/shell/install";
 import { DesktopNav, MobileNav } from "@/features/shell/nav-links";
@@ -20,6 +21,7 @@ async function ShopperActions({ viewer }: { viewer: Viewer }) {
         <Plus className="size-4" aria-hidden="true" />
         {t("add")}
       </ButtonLink>
+      <AlertsLink count={viewer.newAlerts} />
       <Link href="/settings" aria-label={t("account")} className="grid size-11 place-items-center rounded-full">
         <Avatar url={viewer.avatarUrl} name={viewer.displayName} className="size-9" />
       </Link>
@@ -46,10 +48,10 @@ export default async function AppLayout({ children }: LayoutProps<"/[locale]">) 
         {t("common.skipToContent")}
       </a>
       <header className="sticky top-0 z-20 border-b border-line bg-background">
-        <div className="page flex h-16 items-center gap-3 sm:gap-6">
+        <div className="page flex h-16 items-center gap-1 sm:gap-6">
           <Link href={signedIn ? "/home" : "/"} aria-label={t("common.home")} className="flex min-h-11 items-center"><BrandLockup /></Link>
           <DesktopNav signedIn={signedIn} />
-          <div className="ms-auto flex items-center gap-2 sm:gap-3">
+          <div className="ms-auto flex items-center max-sm:gap-0 sm:gap-3">
             <Suspense><LocaleSwitch signedIn={signedIn} /></Suspense>
             {viewer ? <ShopperActions viewer={viewer} /> : <VisitorActions />}
           </div>
