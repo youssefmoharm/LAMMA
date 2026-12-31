@@ -23,3 +23,8 @@ export function formatDate(date: Date, locale: Locale): string {
     timeZone: "Africa/Cairo",
   }).format(date);
 }
+
+/** A share between 0 and 1, rounded down so that it never promises more than there is. */
+export function formatPercent(share: number, locale: Locale): string {
+  return new Intl.NumberFormat(tags[locale], { style: "percent", maximumFractionDigits: 0 }).format(Math.floor(share * 100 + 1e-9) / 100);
+}

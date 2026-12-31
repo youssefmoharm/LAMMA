@@ -57,7 +57,7 @@ test("following from a brand page asks a visitor to join", async ({ page }) => {
 });
 
 test("personal sections still need an account", async ({ request }) => {
-  for (const section of ["home", "brands", "saved", "collections", "add", "settings", "admin", "onboarding"]) {
+  for (const section of ["home", "brands", "saved", "collections", "alerts", "add", "settings", "admin", "onboarding"]) {
     const answer = await request.get(`/en/${section}`, { maxRedirects: 0 });
     expect(answer.status(), section).toBe(307);
     expect(answer.headers().location, section).toContain(`/en/sign-in?next=%2F${section}`);

@@ -55,6 +55,7 @@ Hosting is Neon for the database and Vercel for the site. Both have free plans t
    | `MAIL_FROM` | `LAMMA`, to send from the address in `SMTP_URL`, or `LAMMA <hello@your-domain>` |
    | `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` | `openssl rand -base64 32`. Pages opened before an update keep working after it |
    | `NEXT_PUBLIC_SITE_URL` | `https://<domain>`, without a trailing slash |
+   | `CRON_SECRET` | `openssl rand -base64 32`. Starts the daily price check. Without it there are no price alerts |
    | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Optional. In Google Cloud, allow the redirect address `https://<domain>/api/auth/callback/google` |
 
 4. Sign up on the live site, then make yourself the first administrator in Neon's SQL editor. After that, manage staff under Account, Open admin.

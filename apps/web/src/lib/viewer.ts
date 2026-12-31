@@ -12,6 +12,8 @@ export type Viewer = {
   username: string | null;
   avatarUrl: string | null;
   onboarded: boolean;
+  /** Price alerts not opened yet. */
+  newAlerts: number;
 };
 
 /** The signed-in shopper, read once per request. */
@@ -23,7 +25,19 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
     db
       .selectFrom("user_profiles as profile")
       .leftJoin("user_avatars as avatar", "avatar.user_id", "profile.id")
-      .select(["profile.display_name", "profile.username", "profile.onboarded_at", "avatar.id as avatar_id"])
+      .select((eb) => [
+        "profile.display_name", "profile.username", "profile.onboarded_at", "avatar.id as avatar_id",
+        eb
+          .selectFrom("notifications as alert")
+          // As on the page itself: no longer saved, no longer shown.
+          .innerJoin("saved_products as saved", (join) =>
+            join.onRef("saved.product_id", "=", "alert.product_id").onRef("saved.user_id", "=", "alert.user_id"))
+          .select((count) => count.fn.countAll<number>().as("count"))
+          .whereRef("alert.user_id", "=", "profile.id")
+          .where("alert.type", "=", "price_change")
+          .where("alert.read_at", "is", null)
+          .as("new_alerts"),
+      ])
       .where("profile.id", "=", id)
       .executeTakeFirst(),
   );
@@ -36,6 +50,7 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
     username: profile.username,
     avatarUrl: profile.avatar_id && `/photo/avatar-${profile.avatar_id}`,
     onboarded: profile.onboarded_at !== null,
+    newAlerts: profile.new_alerts ?? 0,
   };
 });
 
