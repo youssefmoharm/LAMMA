@@ -3,6 +3,7 @@
 import { z } from "zod";
 import { attempt, runAs } from "@/lib/database";
 import { getUserId } from "@/lib/session";
+import { mayRecord } from "./limits";
 
 const input = z.tuple([z.uuid(), z.enum(["view", "outbound_click"])]);
 
@@ -12,5 +13,6 @@ export async function recordEvent(...args: z.infer<typeof input>): Promise<void>
   const userId = await getUserId();
   if (!parsed.success || !userId) return;
   const [productId, event] = parsed.data;
+  if (!(await mayRecord(userId, event))) return;
   await attempt(runAs(userId, (db) => db.insertInto("product_events").values({ user_id: userId, product_id: productId, event }).execute()));
 }

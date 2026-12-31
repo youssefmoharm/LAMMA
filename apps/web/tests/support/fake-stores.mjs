@@ -3,9 +3,11 @@
 // network underneath it instead: names ending in .example, which can never be
 // real, are answered from here. So is the one question LAMMA asks Google.
 // Everything else goes on as usual.
+import { appendFileSync } from "node:fs";
 import http from "node:http";
 import https from "node:https";
 import sharp from "sharp";
+import { visitsFile } from "./visits.mjs";
 import { drawing } from "./drawings.mjs";
 
 const page = (head, body = "") => `<!doctype html><html><head><meta charset="utf-8">${head}</head><body>${body}</body></html>`;
@@ -65,6 +67,7 @@ async function shopify(request, response, url) {
 
 const server = http.createServer((request, response) => {
   const url = new URL(request.url ?? "/", `http://${request.headers.host}`);
+  appendFileSync(visitsFile, `${url.hostname}${url.pathname}\n`);
   if (url.hostname.startsWith("shopify-")) return void shopify(request, response, url).catch(() => response.destroy());
   response.setHeader("content-type", "text/html; charset=utf-8");
   // A shop that states its name, with one product and one page of many.

@@ -50,11 +50,11 @@ The app logs in as `lamma_app`, which can reach only the `accounts` schema. For 
 
 **A pasted link is a claim, not a fact.** Shoppers call the database with their own rights, so what LAMMA's server read for them could also be forged. Those details are stored as personal ones, visible only to that shopper. The shared product stays untitled and pending until staff check it. Staff see what was sent as a suggestion.
 
-**Limits come before the request.** `begin_submission` counts a link against the person and the site before anything is fetched: 20 links in 10 minutes and 100 a day for each person, 30 a minute for each site.
+**Limits come before the request.** `begin_submission` counts a link against the person and the site before anything is fetched: 20 links in 10 minutes and 100 a day for each person, 30 a minute for each site. Saving a live store product counts the same way, before the store is asked. Photo links and short links are counted by `src/lib/links/limits.ts`: 30 in 10 minutes for each person, whether or not they work. So are views and store visits: 100 of each in 10 minutes and 500 a day, and the rest are not recorded. `src/lib/limits.ts` only counts. Each feature keeps its own numbers beside it, so a new limit does not touch the others.
 
 **Store pages are fetched carefully.** `src/lib/links/safe-fetch.ts` allows https only, checks every redirect, and connects only to the public address it has just looked up, so a name cannot change its answer in between. Time and unpacked size are limited. LAMMA names itself, follows `robots.txt`, takes a refusal as final, and never reads social posts.
 
-**Photos pass through LAMMA.** `/photo/[key]` takes the id of a stored photo, never an address, so it is not an open proxy. The database decides who may see it. The photo is decoded, resized to one of four widths and re-encoded, so nothing else in the file reaches a browser.
+**Photos pass through LAMMA.** `/photo/[key]` takes the id of a stored photo, never an address, so it is not an open proxy. The database decides who may see it. The photo is decoded, resized to one of four widths and re-encoded, so nothing else in the file reaches a browser. Fetching and redrawing is limited to 600 photos in 10 minutes for each person and 3,000 for each network, because many people share one address on a phone network. Past that the answer is 429, which no cache keeps. Copies that a browser or the CDN already has do not count.
 
 **Sharing never fetches by itself.** Another app can open the add page with a link in it. The shopper still presses the button.
 
@@ -84,7 +84,7 @@ The password is asked for again. An account without one signs in with Google aga
 
 ## Known limits
 
-- Photos are fetched from the store when a cache does not have them. They are not stored, so a photo disappears when the store removes it. The photo route has no limit for each person; add one at the host before a public launch.
+- Photos are fetched from the store when a cache does not have them. They are not stored, so a photo disappears when the store removes it. Account photos and brand logos come from the database and are not limited.
 - Pages that build their content in the browser often give no details. The shopper types them in.
 - Lists stop at 240 items and ask the shopper to search or filter.
 - Google sign-in is tested against a stand-in for Google, not the real one, because that needs credentials. Its button stays hidden until they are set.
