@@ -26,15 +26,15 @@ function connect(): Kysely<Tables> {
   return new Kysely<Tables>({ dialect: new PostgresDialect({ pool }) });
 }
 
-// While developing, every edit loads this file again. Keep the connections.
+// Next.js loads this file once for pages, once for the proxy and once for reporting failures, and again after each
+// edit while developing. All of them share one set of connections.
 const kept = globalThis as { lammaDatabase?: Kysely<Tables> };
 
 /**
  * The app's login, which reaches the sign-in tables and nothing else. Anything
  * of LAMMA's goes through `asViewer` in session.ts.
  */
-export const database = kept.lammaDatabase ?? connect();
-if (process.env.NODE_ENV !== "production") kept.lammaDatabase = database;
+export const database = (kept.lammaDatabase ??= connect());
 
 export type Db = Transaction<Tables>;
 

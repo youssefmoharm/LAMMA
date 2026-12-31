@@ -554,6 +554,20 @@
       "unreachable": "Could not connect",
       "wrong_type": "Not a web page",
       "too_large": "Too large"
+    },
+    "failures": "Errors",
+    "failuresIntro": "What broke on the site in the last 30 days. It does not show who it happened to. If the site goes down or errors pile up, GitHub emails you.",
+    "noFailures": "Nothing broke.",
+    "what": "What happened",
+    "where": "Where",
+    "times": "Times",
+    "failurePlace": {
+      "page": "Opening a page",
+      "form": "Sending a form",
+      "server": "On the server",
+      "browser": "In the browser",
+      "email": "Sending email",
+      "sign_in": "Signing in"
     }
   },
   "review": {

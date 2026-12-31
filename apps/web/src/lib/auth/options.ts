@@ -3,6 +3,7 @@ import type { BetterAuthOptions } from "better-auth";
 import { getOAuthState } from "better-auth/api";
 import { database } from "@/lib/database";
 import { env } from "@/lib/env";
+import { recordFailure } from "@/lib/failures/record";
 import { sendEmail } from "@/lib/mail";
 import { forgetUnconfirmed } from "./accounts";
 
@@ -33,7 +34,14 @@ export const authOptions = {
     // The library's own messages can quote an email address or a whole database row.
     log: (_level, message, ...details) => {
       const error = details.find((detail) => detail instanceof Error);
-      console.error("Sign-in failed", { message, code: (error as { code?: string } | undefined)?.code });
+      const { code, status } = (error ?? {}) as { code?: string; status?: unknown };
+      console.error("Sign-in failed", { message, code });
+      // The library also logs wrong passwords here. Those carry no error, or one meant for the visitor.
+      // A way back from Google that LAMMA never started is no fault either, and anybody can open one.
+      const isVisitors = (status !== undefined && status !== "INTERNAL_SERVER_ERROR") || code?.startsWith("state_");
+      if (error && !isVisitors) {
+        recordFailure({ place: "sign_in", route: null, error: `Sign-in failed (${code ?? error.name})` });
+      }
     },
   },
 

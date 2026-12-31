@@ -2,6 +2,7 @@ import { fieldErrors } from "@lamma/core/validation";
 import { unstable_rethrow } from "next/navigation";
 import type { z } from "zod";
 import type { ErrorKey, FormState } from "./action-state";
+import { recordFailure } from "./failures/record";
 
 export const text = (form: FormData, name: string): string => String(form.get(name) ?? "");
 
@@ -38,6 +39,7 @@ export const formAction =
       unstable_rethrow(error);
       // The stack only: what hangs off an error can quote the row it failed on.
       console.error("Form failed", (error as Error).stack);
+      recordFailure({ place: "form", route: null, error });
       return failed(form, "generic");
     }
   };

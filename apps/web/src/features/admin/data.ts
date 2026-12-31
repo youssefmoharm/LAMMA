@@ -130,6 +130,7 @@ export async function getSuggestion(productId: string) {
 
 export const getReports = () => call("admin_reports", {});
 export const getFailedLinks = () => call("admin_failed_links", {});
+export const getFailures = () => call("admin_failures", {});
 export const getStaff = () => call("admin_list_staff", {});
 
 export function getBrandOptions() {

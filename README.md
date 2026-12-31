@@ -64,4 +64,6 @@ Hosting is Neon for the database and Vercel for the site. Both have free plans t
    select id, 'admin' from accounts.users where email = 'you@example.com';
    ```
 
+5. Switch on Web Analytics in the Vercel project. Put the site's address in `.github/workflows/watch.yml`, then run Watch under the repository's Actions with the test alert ticked, and check that GitHub's email arrives.
+
 The sample shop is never added to a hosted database.

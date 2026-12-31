@@ -316,6 +316,10 @@ export interface Functions {
     args: Record<never, never>;
     returns: { domain: string; reason: string; attempts: number; last_at: Date }[];
   };
+  admin_failures: {
+    args: Record<never, never>;
+    returns: { place: string; route: string; message: string; times: number; first_at: Date; last_at: Date }[];
+  };
   admin_list_staff: {
     args: Record<never, never>;
     returns: { user_id: string; email: string; role: AppRole; granted_at: Date }[];

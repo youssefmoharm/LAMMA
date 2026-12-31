@@ -1,0 +1,41 @@
+# Opens the site from outside, as a visitor would. When it is down, an issue
+# assigned to the repository's owner is opened, and GitHub emails them. The
+# issue closes by itself once the site is well. See docs/architecture.md.
+name: Watch
+
+on:
+  schedule:
+    # Every 15 minutes, away from the busy start of the hour. Once an hour the
+    # database is asked too. More often would use up its free hours.
+    - cron: "9 * * * *"
+    - cron: "24,39,54 * * * *"
+  workflow_dispatch:
+    inputs:
+      rehearsal:
+        description: Open a test alert to see whether the email arrives
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: watch
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+      - run: node .github/scripts/watch.mjs
+        env:
+          SITE: https://yourlamma.vercel.app
+          EVERYTHING: ${{ github.event.schedule != '24,39,54 * * * *' }}
+          REHEARSAL: ${{ inputs.rehearsal || false }}
+          OWNER: ${{ github.repository_owner }}
+          GITHUB_TOKEN: ${{ github.token }}

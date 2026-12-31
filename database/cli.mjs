@@ -151,7 +151,7 @@ const commands = {
   async reset() {
     localOnly("Resetting");
     await connected(async (client) => {
-      await client.query("drop schema if exists public, private, extensions, accounts, migrations cascade");
+      await client.query("drop schema if exists public, private, extensions, accounts, operations, migrations cascade");
       await client.query("create schema public");
       await migrate(client);
       await addSample(client);
