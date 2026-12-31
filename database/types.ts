@@ -324,6 +324,10 @@ export interface Functions {
     args: Record<never, never>;
     returns: Json;
   };
+  admin_record_reading: {
+    args: { p_product: string | null; p_price: number | null; p_original: number | null; p_currency: string | null; p_availability: Availability | null };
+    returns: string;
+  };
   admin_reports: {
     args: Record<never, never>;
     returns: { id: string; reason: string; details: string; created_at: Date; kind: string; target_id: string; target_name: string }[];

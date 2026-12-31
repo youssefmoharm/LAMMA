@@ -55,7 +55,7 @@ export default async function BrandPage({ params, searchParams }: Props) {
   ]);
   // Without products of LAMMA's own, the brand's store shows what it has now.
   const store: Store | null = !products.items.length && brand.websiteUrl
-    ? { id: brand.id, slug, name: brand.name, websiteUrl: brand.websiteUrl } : null;
+    ? { id: brand.id, slug, name: brand.name, names: brand.name, websiteUrl: brand.websiteUrl } : null;
   // A single new item is already marked in the list below.
   const showArrivals = arrivals.items.length > 1;
 
