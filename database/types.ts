@@ -68,6 +68,13 @@ export interface Tables {
     id: Default<string>;
     photo: Buffer;
   };
+  brand_reviews: {
+    id: Default<string>;
+    brand_id: string;
+    reviewer_id: string | null;
+    decision: string;
+    reviewed_at: Default<Date>;
+  };
   brand_sources: {
     id: Default<string>;
     brand_id: string;
@@ -115,6 +122,12 @@ export interface Tables {
     name_ar: string;
     currency_code: string;
     is_market: Default<boolean>;
+  };
+  distinct_products: {
+    first_id: string;
+    second_id: string;
+    reviewer_id: string | null;
+    reviewed_at: Default<Date>;
   };
   merchant_integrations: {
     id: Default<string>;
@@ -312,13 +325,37 @@ export interface Functions {
     args: { p_id: string | null; p_url: string | null };
     returns: number;
   };
+  admin_archive_product: {
+    args: { p_product: string | null };
+    returns: void;
+  };
+  admin_brand_queue: {
+    args: { p_limit?: number | null };
+    returns: { id: string; slug: string; name: string; name_ar: string; website_url: string; is_public: boolean; verification: VerificationStatus; name_confirmed: boolean; followers: number; created_at: Date; same_name: string[] }[];
+  };
+  admin_brand_reviews: {
+    args: { p_brand: string | null };
+    returns: { decision: string; reviewer: string; reviewed_at: Date }[];
+  };
+  admin_duplicates: {
+    args: { p_limit?: number | null };
+    returns: { first_id: string; second_id: string; reason: string }[];
+  };
   admin_failed_links: {
     args: Record<never, never>;
     returns: { domain: string; reason: string; attempts: number; last_at: Date }[];
   };
+  admin_keep_both: {
+    args: { p_one: string | null; p_other: string | null };
+    returns: void;
+  };
   admin_list_staff: {
     args: Record<never, never>;
     returns: { user_id: string; email: string; role: AppRole; granted_at: Date }[];
+  };
+  admin_merge_products: {
+    args: { p_keep: string | null; p_drop: string | null };
+    returns: void;
   };
   admin_overview: {
     args: Record<never, never>;
@@ -335,6 +372,14 @@ export interface Functions {
   admin_resolve_report: {
     args: { p_id: string | null };
     returns: void;
+  };
+  admin_review_brand: {
+    args: { p_brand: string | null; p_decision: string | null };
+    returns: void;
+  };
+  admin_review_counts: {
+    args: Record<never, never>;
+    returns: { brands: number; duplicates: number }[];
   };
   admin_save_brand: {
     args: { p: Json | null; p_logo?: Buffer | null };
@@ -359,6 +404,10 @@ export interface Functions {
   complete_onboarding: {
     args: { p_category_ids: string[] | null; p_brand_ids: string[] | null };
     returns: void;
+  };
+  discover_brands: {
+    args: Record<never, never>;
+    returns: { id: string; slug: string; name: string; name_ar: string; website_url: string; origin_country_code: string; has_products: boolean }[];
   };
   find_brand: {
     args: { p_domain: string | null };

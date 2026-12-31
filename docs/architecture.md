@@ -46,6 +46,12 @@ The app logs in as `lamma_app`, which can reach only the `accounts` schema. For 
 
 **A brand goes public by itself, and staff look afterwards.** It needs three followers with confirmed accounts at least a day old and different mailboxes, a name stated by its own site, and no other brand of that name that is public, held or taken down. `brands.auto_listed_at` records that no person decided it, and the brand list for staff says so until someone verifies the brand. This slows fake accounts down. It does not stop somebody with three real mailboxes and a day's patience.
 
+**Staff review comes after, and never holds a shopper up.** `/admin/review` lists brands to check, products that may be the same one, and prices nobody has read for 14 days. Verifying a brand also makes it public. Holding one keeps it to its followers. Each decision about a brand is written to `brand_reviews`, with who made it, so a badge can be traced to a person.
+
+**Two products are merged, not deleted.** The same page under two addresses, the same photo, or the same brand and title only suggest a pair, and a person decides. The kept product takes over the saves and collection places of the other, which is archived. Saves with a shopper's own title or price stay as they are. A pair called different is never suggested again.
+
+**A price has one way in.** Every reading goes through `private.record_reading`, which updates the product and adds the evidence row together. A staff check reads the store's catalogue or page (`src/lib/stores/current-offer.ts`). A price less than a third or more than three times the last one waits for a person to agree. When the store cannot be read, the old price keeps its old date.
+
 **One site is one brand, one platform is not.** `private.site_base` drops only first labels such as `shop.` or `eg.`, so `x.platform.com` never belongs to `platform.com`, listed or not. `src/lib/links/sites.ts` also refuses the platforms' own addresses and public endings such as `com.eg`.
 
 **A pasted link is a claim, not a fact.** Shoppers call the database with their own rights, so what LAMMA's server read for them could also be forged. Those details are stored as personal ones, visible only to that shopper. The shared product stays untitled and pending until staff check it. Staff see what was sent as a suggestion.
@@ -59,6 +65,8 @@ The app logs in as `lamma_app`, which can reach only the `accounts` schema. For 
 **Sharing never fetches by itself.** Another app can open the add page with a link in it. The shopper still presses the button.
 
 **Followed brands are read live, not copied.** Home asks each followed brand's store for its products through the catalogue that Shopify stores publish for shopping apps (`src/lib/stores/catalogue.ts`). Shopify's rules let an app show those products, keep prices for ten minutes, and not build a lasting copy, so pages are cached for ten minutes and nothing reaches the database until a shopper saves something. It works for a brand nobody has reviewed yet, for its followers only.
+
+**Discover shows what stores have now.** Beside LAMMA's own products it asks the stores of public brands the same way, under a heading that says where they come from, and stores nothing. A page asks 12 stores at most: those named in the search first, and the rest take turns by the hour. Stores answer loosely, so `src/lib/stores/wish.ts` checks each answer against the store's own title, tags and sections, and drops what does not fit. Typed searches are limited in 10 minutes to 60 for each person, 400 for each network and 1,200 for all of LAMMA. Past that, only LAMMA's own products answer.
 
 **No catalogue means a link, not scraping.** A brand whose site offers no catalogue shows as a link to that site. LC Waikiki's terms forbid commercial copying, so its products need the company's permission or a partner feed.
 
@@ -85,6 +93,9 @@ The app logs in as `lamma_app`, which can reach only the `accounts` schema. For 
 - Visitors are not counted, so staff see store visits by signed-in shoppers only.
 - Photos are fetched from the store when a cache does not have them. They are not stored, so a photo disappears when the store removes it. Account photos and brand logos come from the database and are not limited.
 - Pages that build their content in the browser often give no details. The shopper types them in.
+- Live products in Discover are sorted by price only among those already read, and the page says so. A search reads the first pages of a store, not all of it.
+- Searching stores in both languages covers common clothing words. Other words match only in the language the store uses.
+- Old prices are read again when staff ask, not on a schedule.
 - Lists stop at 240 items and ask the shopper to search or filter.
 - Google sign-in is tested against a stand-in for Google, not the real one, because that needs credentials. Its button stays hidden until they are set.
 - The content security policy blocks framing, plugins and base-tag changes. It does not yet restrict scripts, which needs per-request nonces and would stop public pages from being prerendered.

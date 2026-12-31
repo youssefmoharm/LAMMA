@@ -26,12 +26,21 @@ describe("a search among stores", () => {
     ["linen dress", "Linen shirt", false],
     ["nile hoodie", "Zip hoodie", true],
     ["نايل", "Anything", true],
+    ["hoodie", "هودي ميلتون", true],
+    ["dresses", "فستان كتان", true],
+    ["shirt", "Skirts", false],
+    ["bags", "حقيبة ظهر", true],
     ["(((", "Anything", true],
   ])("%s and %s: %s", (query, title, expected) => expect(fits({ query }, item(title))).toBe(expected));
 
   it("asks an English store in English, and never for its own name", () => {
     expect(asks({ query: "شنطة حريمي" })).toBe("bag women");
     expect(asks({ query: "Nile hoodie" })).toBe("hoodie");
+  });
+  it("asks in the language that was typed", () => {
+    expect(searchWish({ query: "كتان" })!.language).toBe("ar");
+    expect(searchWish({ query: "linen" })!.language).toBe("en");
+    expect(searchWish({ category: "women" })!.language).toBeUndefined();
   });
   it("files under a category only what the store says belongs there", () => {
     expect(fits({ category: "sneakers" }, item("Court low-top", ["men-shoes", "Shoes"]))).toBe(true);

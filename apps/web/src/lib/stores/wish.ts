@@ -1,3 +1,4 @@
+import type { Locale } from "@lamma/core/locales";
 import { named, type Ask, type Side, type StoreProduct } from "./catalogue";
 
 // Turns what a shopper is after into a question for a store, and checks the
@@ -10,6 +11,8 @@ export type Wish = {
   fits: (product: StoreProduct, storeNames: string) => boolean;
   /** Pages of one store to look through before giving up. */
   maxPages: number;
+  /** Set when words were typed: stores name things in the language they are asked in. */
+  language?: Locale;
 };
 
 /** One spelling for letters that people mix up, as the database's own search does. */
@@ -37,13 +40,15 @@ const categories: Record<string, Term> = {
   luxury: { store: "luxury", is: has("luxury|فاخره?") },
 };
 
-// Many Egyptian stores list everything in English, so an Arabic word asks for the English one too.
-const inEnglish: [arabic: RegExp, store: string, pattern: string][] = ([
-  ["شنطه|شنط", "bag", "(?:hand)?bags?|backpacks?|totes?"],
+// Many Egyptian stores list everything in English, and some answer in Arabic
+// whatever they are asked in. So either word finds what is named by the other.
+const garments: { typed: RegExp; store: string; pattern: string }[] = ([
+  ["شنطه|شنط|حقيبه|حقائب", "bag", "(?:hand)?bags?|backpacks?|totes?"],
   ["جزمه|جزم|حذاء|احذيه", "shoes", "shoes?|sneakers?|boots?|loafers?"],
   ["كوتشي|كوتشيات|سنيكرز", "sneakers", "sneakers?|trainers"],
   ["صندل|صنادل", "sandals", "sandals?"],
   ["شبشب|شباشب", "slippers", "slippers?|slides|flip[ -]?flops?"],
+  ["سويتشيرت|سويت ?شيرت", "sweatshirt", "sweat ?shirts?"],
   ["هودي|هوديز", "hoodie", "hoodies?"],
   ["تيشيرت|تي ?شيرت|تيشيرتات|تيشرت", "t-shirt", "t[ -]?shirts?|tees?"],
   ["بنطلون|بناطيل|بنطلونات", "pants", "(?:sweat)?pants|trousers|joggers|jeans"],
@@ -59,7 +64,11 @@ const inEnglish: [arabic: RegExp, store: string, pattern: string][] = ([
   ["شراب|شرابات", "socks", "socks?"],
   ["حزام|احزمه", "belt", "belts?"],
   ["كاب|كابات", "cap", "caps?|hats?"],
-] as const).map(([arabic, store, pattern]) => [new RegExp(`(?<!\\p{L})(?:ال)?(?:${arabic})(?!\\p{L})`, "u"), store, `${pattern}|(?:ال)?(?:${arabic})`]);
+] as const).map(([arabic, store, pattern]) => ({
+  typed: new RegExp(`(?<![\\p{L}-])(?:(?:ال)?(?:${arabic})|${store}(?:e?s)?)(?![\\p{L}-])`, "u"),
+  store,
+  pattern: `${pattern}|(?:ال)?(?:${arabic})`,
+}));
 
 const escaped = (text: string) => text.replace(/[\\^$.*+?()[\]{}|/-]/g, "\\$&");
 
@@ -74,9 +83,9 @@ function plain(word: string): Term {
 function readTerms(query: string): Term[] {
   let rest = fold(query);
   const terms: Term[] = [];
-  for (const [arabic, store, pattern] of inEnglish) {
-    if (!arabic.test(rest)) continue;
-    rest = rest.replace(arabic, " ");
+  for (const { typed, store, pattern } of garments) {
+    if (!typed.test(rest)) continue;
+    rest = rest.replace(typed, " ");
     terms.push({ store, is: has(pattern) });
   }
   for (const word of rest.split(/[^\p{L}\p{N}'-]+/u).filter(Boolean).slice(0, 8)) {
@@ -109,6 +118,7 @@ export function searchWish({ query = "", category, min, max }: Search): Wish | n
       && ((min === undefined && max === undefined)
         || (product.price?.currency === "EGP" && product.price.amount >= (min ?? 0) && product.price.amount <= (max ?? Infinity))),
     maxPages: 3,
+    language: query ? (/\p{Script=Arabic}/u.test(query) ? "ar" : "en") : undefined,
   };
 }
 

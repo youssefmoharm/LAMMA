@@ -103,7 +103,7 @@ language sql stable security definer set search_path = '' as $$
 $$;
 revoke execute on function private.brands_to_review() from public;
 
--- What everybody already sees comes first, then what most people follow.
+-- What everybody already sees comes first, then what most people follow, then the newest.
 create function public.admin_brand_queue(p_limit integer default 20)
 returns table (id uuid, slug text, name text, name_ar text, website_url text, is_public boolean, verification public.verification_status,
   name_confirmed boolean, followers bigint, created_at timestamptz, same_name text[])
@@ -118,7 +118,7 @@ begin
         order by other.website_domain limit 5)
     from private.brands_to_review() b
     cross join lateral (select count(*) as n from public.user_followed_brands u where u.brand_id = b.id) f
-    order by b.listing = 'public' desc, f.n desc, b.created_at, b.id
+    order by b.listing = 'public' desc, f.n desc, b.created_at desc, b.id
     limit least(greatest(p_limit, 0), 100);
 end $$;
 

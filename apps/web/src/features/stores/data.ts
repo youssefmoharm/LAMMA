@@ -3,7 +3,7 @@ import type { Locale } from "@lamma/core/locales";
 import { canonicalUrl } from "@lamma/core/urls";
 import { catalogueHost, cataloguePage, type Found } from "@/lib/stores/cached";
 import type { StoreProduct } from "@/lib/stores/catalogue";
-import { everything, forSide, type Wish } from "@/lib/stores/wish";
+import { everything, fold, forSide, type Wish } from "@/lib/stores/wish";
 import { asViewer, call, getUserId } from "@/lib/session";
 
 export type ShopFor = "men" | "women" | "all";
@@ -55,7 +55,7 @@ async function readShelf(store: Store, wish: Wish, locale: Locale, wanted: numbe
   const ask = wish.ask(store.names);
   let cursor: string | null = null;
   for (let page = 0; page < wish.maxPages; page++) {
-    const read: Awaited<ReturnType<typeof cataloguePage>> = await cataloguePage(found.host, ask, locale, cursor);
+    const read: Awaited<ReturnType<typeof cataloguePage>> = await cataloguePage(found.host, ask, wish.language ?? locale, cursor);
     if (read === "failed") {
       if (items.size === 0) return { store, state: "failed", items: [], hasMore: false };
       break;
@@ -99,4 +99,40 @@ export async function getShelves(stores: Store[], wish: Wish, locale: Locale, co
     none: shelves.filter((shelf) => shelf.state === "none").map((shelf) => shelf.store),
     failed: shelves.filter((shelf) => shelf.state === "failed").map((shelf) => shelf.store),
   };
+}
+
+// Discover
+
+export type DiscoverBrand = { id: string; slug: string; name: string; isEgyptian: boolean; /** Null when LAMMA has no site for it. */ store: Store | null; hasProducts: boolean };
+
+/** Every brand whose products this viewer may meet in Discover. */
+export async function getDiscoverBrands(locale: Locale): Promise<DiscoverBrand[]> {
+  return (await call("discover_brands", {})).map((row) => ({
+    id: row.id,
+    slug: row.slug,
+    name: (locale === "ar" && row.name_ar) || row.name,
+    isEgyptian: row.origin_country_code === "EG",
+    store: row.website_url ? toStore({ ...row, website_url: row.website_url }, locale) : null,
+    hasProducts: row.has_products,
+  }));
+}
+
+/** A page asks a few stores at a time. Those named in the search go first, and the rest take turns by the hour. */
+export function takeTurns(stores: Store[], query = ""): Store[] {
+  const start = stores.length ? (Math.floor(Date.now() / 3_600_000) * maxStores) % stores.length : 0;
+  const turns = [...stores.slice(start), ...stores.slice(0, start)];
+  const words = fold(query).split(/\s+/).filter((word) => word.length > 2);
+  const isNamed = (store: Store) => words.some((word) => fold(store.names).includes(word));
+  return [...turns.filter(isNamed), ...turns.filter((store) => !isNamed(store))].slice(0, maxStores);
+}
+
+/** Leaves out what LAMMA already lists itself, which shows beside these. */
+export async function withoutListed(items: StoreItem[]): Promise<StoreItem[]> {
+  if (!items.length) return items;
+  const link = (item: StoreItem) => canonicalUrl(new URL(item.url));
+  const rows = await asViewer((db) =>
+    db.selectFrom("products").select("canonical_url").where("status", "=", "published").where("canonical_url", "in", items.map(link)).execute(),
+  );
+  const listed = new Set(rows.map((row) => row.canonical_url));
+  return items.filter((item) => !listed.has(link(item)));
 }

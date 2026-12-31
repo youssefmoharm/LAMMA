@@ -6,6 +6,7 @@ import { jsonArrayFrom } from "kysely/helpers/postgres";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { runAs } from "@/lib/database";
+import { staleBefore } from "@/features/catalogue";
 import { asViewer, call, getUserId } from "@/lib/session";
 
 export const statuses = ["pending", "published", "rejected", "archived"] as const satisfies readonly RecordStatus[];
@@ -69,7 +70,7 @@ export function getAdminProducts({ q, status }: ListQuery) {
       query = query
         .where("product.status", "=", "published")
         .where("product.price", "is not", null)
-        .where("product.last_verified_at", "<", new Date(Date.now() - 14 * 86_400_000));
+        .where("product.last_verified_at", "<", staleBefore());
     }
     return query.execute();
   });
@@ -111,21 +112,24 @@ export function getAdminProduct(id: string) {
   );
 }
 
-/** What a shopper sent with a link nobody has described yet. A starting point for staff, not a fact. */
-export async function getSuggestion(productId: string) {
-  const row = await asViewer((db) =>
+type Suggestion = {
+  title?: string; description?: string | null; price?: number; currency_code?: string;
+  brand_id?: string; brand_name?: string; category_id?: string; images?: string[]; image_url?: string;
+};
+
+/** What shoppers sent with a link nobody has described yet, newest first. A starting point for staff, not a fact. */
+export async function getSuggestions(productId: string): Promise<Suggestion[]> {
+  const rows = await asViewer((db) =>
     db
       .selectFrom("product_sources")
       .select("payload")
       .where("product_id", "=", productId)
+      .where("payload", "is not", null)
       .orderBy("retrieved_at", "desc")
-      .limit(1)
-      .executeTakeFirst(),
+      .limit(6)
+      .execute(),
   );
-  return (row?.payload ?? {}) as {
-    title?: string; description?: string | null; price?: number; currency_code?: string;
-    brand_id?: string; brand_name?: string; category_id?: string; images?: string[]; image_url?: string;
-  };
+  return rows.map((row) => row.payload as Suggestion);
 }
 
 export const getReports = () => call("admin_reports", {});

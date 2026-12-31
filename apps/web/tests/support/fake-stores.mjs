@@ -54,7 +54,10 @@ async function shopify(request, response, url) {
   let sent = "";
   for await (const part of request) sent += part;
   const { params: { name, arguments: { catalog } } } = JSON.parse(sent);
+  // Anything but a side is looked for in the title, as loosely as the real ones do.
+  const words = String(catalog.query ?? "").toLowerCase().split(" ").filter(Boolean);
   const list = name === "lookup_catalog" ? shelf.filter((item) => catalog.ids.includes(item.id))
+    : words.length && !/^(?:men|women)$/.test(catalog.query) ? shelf.filter((item) => words.some((word) => `${item.title} ${item.handle}`.toLowerCase().includes(word)))
     : shelf.filter((item) => !catalog.query || !/^(?:men|women)$/.test(catalog.query) || item.collections.some(({ handle }) => handle === catalog.query));
   const from = Number(catalog.pagination?.cursor ?? 0), to = from + (catalog.pagination?.limit ?? 10);
   const price = { amount: 74900, currency: "EGP" };

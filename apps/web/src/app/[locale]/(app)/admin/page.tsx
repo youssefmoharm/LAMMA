@@ -2,6 +2,7 @@ import type { Locale } from "@lamma/core/locales";
 import { getLocale, getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/page-header";
 import { getOverview, requireStaff } from "@/features/admin/data";
+import { getReviewCounts } from "@/features/admin/review-data";
 import { Link } from "@/i18n/navigation";
 import { formatNumber } from "@/lib/format";
 
@@ -25,7 +26,7 @@ function Figures({ title, figures, locale }: { title: string; figures: Figure[];
 
 export default async function AdminOverviewPage() {
   await requireStaff();
-  const [locale, t, counts] = await Promise.all([getLocale(), getTranslations("admin"), getOverview()]);
+  const [locale, t, counts, review] = await Promise.all([getLocale(), getTranslations("admin"), getOverview(), getReviewCounts()]);
   const list = (page: "brands" | "products", status: string) => ({ pathname: `/admin/${page}`, query: { status } });
   return (
     <div className="page">
@@ -35,9 +36,10 @@ export default async function AdminOverviewPage() {
           title={t("catalogue")}
           locale={locale}
           figures={[
-            { label: t("pendingBrands"), value: counts.pending_brands, href: list("brands", "pending") },
+            { label: t("brandsToCheck"), value: review.brands, href: { pathname: "/admin/review" } },
+            { label: t("duplicates"), value: review.duplicates, href: { pathname: "/admin/review" } },
+            { label: t("staleProducts"), value: counts.stale_products, href: { pathname: "/admin/review" } },
             { label: t("pendingProducts"), value: counts.pending_products, href: list("products", "pending") },
-            { label: t("staleProducts"), value: counts.stale_products, href: list("products", "stale") },
             { label: t("openReports"), value: counts.open_reports, href: { pathname: "/admin/reports" } },
             { label: t("failedLinks"), value: counts.failed_links, href: { pathname: "/admin/links" } },
             { label: t("publishedBrands"), value: counts.brands, href: list("brands", "published") },
