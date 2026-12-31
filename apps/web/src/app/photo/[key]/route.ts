@@ -1,58 +1,13 @@
 import { createHash } from "node:crypto";
 import { parsePublicUrl } from "@lamma/core/urls";
+import { mayLoadPhoto, photoWindow } from "@/lib/links/limits";
 import { fetchPhoto, resizePhoto } from "@/lib/links/photo";
 import { FetchFailure } from "@/lib/links/safe-fetch";
 import { photoWidths } from "@/lib/photo-widths";
-import { asViewer } from "@/lib/session";
+import { getUserId } from "@/lib/session";
+import { findAtShop, findStored, shopKey, storedKey } from "./find";
 
 export const maxDuration = 20;
-
-const uuid = "([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})";
-const shopKey = new RegExp(`^(?:${uuid}|saved-${uuid}|found-${uuid}-(\\d{1,2}))$`);
-const storedKey = new RegExp(`^(avatar|logo)-${uuid}$`);
-
-/** A picture LAMMA keeps itself. A new one gets a new id, so a browser never has to ask twice. */
-function findStored(kind: string, id: string): Promise<{ photo: Buffer; shared: boolean } | null> {
-  return asViewer(async (db) => {
-    if (kind === "avatar") {
-      const row = await db.selectFrom("user_avatars").select("photo").where("id", "=", id).executeTakeFirst();
-      return row ? { photo: row.photo, shared: false } : null;
-    }
-    const row = await db
-      .selectFrom("brand_logos as logo")
-      .innerJoin("brands as brand", "brand.id", "logo.brand_id")
-      .select(["logo.photo", "brand.status", "brand.listing"])
-      .where("logo.id", "=", id)
-      .executeTakeFirst();
-    return row ? { photo: row.photo, shared: row.status === "published" && row.listing === "public" } : null;
-  });
-}
-
-/**
- * Turns a key into the shop's address for that photo. Row-level security
- * decides what this visitor may see, and an address is never taken from the
- * request, so this cannot be used to fetch anything else.
- */
-function findAtShop([, image, saved, submission, index]: string[]): Promise<{ url: string; shared: boolean } | null> {
-  return asViewer(async (db) => {
-    if (image) {
-      const row = await db
-        .selectFrom("product_images as image")
-        .innerJoin("products as product", "product.id", "image.product_id")
-        .select(["image.url", "product.status"])
-        .where("image.id", "=", image)
-        .executeTakeFirst();
-      return row ? { url: row.url, shared: row.status === "published" } : null;
-    }
-    if (saved) {
-      const row = await db.selectFrom("saved_products").select("custom_image_url as url").where("product_id", "=", saved).executeTakeFirst();
-      return row?.url ? { url: row.url, shared: false } : null;
-    }
-    const row = await db.selectFrom("url_submissions").select("extracted").where("id", "=", submission!).executeTakeFirst();
-    const url = (row?.extracted as { images?: string[] } | null | undefined)?.images?.[Number(index)];
-    return url ? { url, shared: false } : null;
-  });
-}
 
 const missing = (cache: string) => new Response(null, { status: 404, headers: { "Cache-Control": cache } });
 const picture = (body: Buffer, headers: Record<string, string>) =>
@@ -81,6 +36,10 @@ export async function GET(request: Request, { params }: { params: Promise<{ key:
   const cache = photo.shared ? "public, max-age=604800, s-maxage=2592000, stale-while-revalidate=604800" : "private, no-cache";
   const etag = `"${createHash("sha256").update(`${width} ${url}`).digest("base64url").slice(0, 27)}"`;
   if (request.headers.get("if-none-match") === etag) return new Response(null, { status: 304, headers: { ETag: etag, "Cache-Control": cache } });
+  // Everything above is one small lookup. From here it costs the shop a visit and LAMMA a redraw.
+  if (!(await mayLoadPhoto(await getUserId()))) {
+    return new Response(null, { status: 429, headers: { "Cache-Control": "no-store", "Retry-After": String(photoWindow) } });
+  }
   try {
     return picture(await resizePhoto(await fetchPhoto(url), width), { "Cache-Control": cache, ETag: etag });
   } catch (error) {

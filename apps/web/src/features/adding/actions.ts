@@ -2,7 +2,7 @@
 
 import { canonicalUrl, findLink, parsePublicUrl, siteDomain } from "@lamma/core/urls";
 import { brandNameSchema, submissionSchema } from "@lamma/core/validation";
-import type { Functions, SubmissionStatus } from "@lamma/database/types";
+import type { SubmissionStatus } from "@lamma/database/types";
 import { getLocale } from "next-intl/server";
 import { RedirectType } from "next/navigation";
 import { z } from "zod";
@@ -12,12 +12,14 @@ import type { ErrorKey, FormState } from "@/lib/action-state";
 import { attempt } from "@/lib/database";
 import { failed, formAction, invalid, text, wrong } from "@/lib/form";
 import type { Extracted } from "@/lib/links/extract";
+import { mayReadLink } from "@/lib/links/limits";
 import { fetchPhoto, resizePhoto } from "@/lib/links/photo";
 import { readPage } from "@/lib/links/read-page";
 import { FetchFailure } from "@/lib/links/safe-fetch";
 import { isFrontPage, isSharedSite, isShortLink, isSocial } from "@/lib/links/sites";
-import { asViewer, call } from "@/lib/session";
+import { asViewer, call, getUserId } from "@/lib/session";
 import { getBrandOfStore, getSubmission, type Gap } from "./data";
+import { beginSubmission } from "./submissions";
 
 /** Something this shopper can already open: published, or saved by them before. */
 async function findKnown(canonical: string): Promise<string | null> {
@@ -57,11 +59,10 @@ async function read(url: URL): Promise<Reading> {
 
 const channel = z.enum(["paste", "web_share"]).catch("paste");
 
-/** Counts this against the shopper's limit and returns the new submission's id, or null once it is reached. */
-async function begin(args: Functions["begin_submission"]["args"]): Promise<string | null> {
-  const { data, error } = await attempt(call("begin_submission", args));
-  if (error && error.hint !== "rate_limit") throw error;
-  return data ?? null;
+/** Counts a link that is read without a submission of its own. */
+async function mayRead(): Promise<boolean> {
+  const userId = await getUserId();
+  return userId !== null && (await mayReadLink(userId));
 }
 
 /** Coming from another app, "back" should leave LAMMA and not add the same thing again. */
@@ -90,7 +91,7 @@ export const addLink = formAction(async (form) => {
   const canonical = canonicalUrl(url);
   let known = await findKnown(canonical);
   if (!known) {
-    const id = await begin({ p_url: url.toString(), p_canonical: canonical, p_channel: channel.parse(form.get("channel")), p_kind: "product" });
+    const id = await beginSubmission({ p_url: url.toString(), p_canonical: canonical, p_channel: channel.parse(form.get("channel")), p_kind: "product" });
     if (!id) return failed(form, "linkLimit");
     const reading = await read(url);
     await call("finish_submission", {
@@ -121,15 +122,22 @@ export const saveSubmission = formAction(async (form) => {
   return redirect({ href: { pathname: `/product/${productId}`, query: { from: "added" } }, locale: await getLocale() });
 });
 
+/** As in `add_submission_photo`. */
+const maxPhotos = 24;
+
 /** Checks a pasted photo link by fetching it, then returns its place in the list. */
 export async function addPhoto(submissionId: string, link: string): Promise<{ index: number } | { error: ErrorKey }> {
   const url = parsePublicUrl(findLink(String(link)));
   if (!url || !z.uuid().safeParse(submissionId).success) return { error: "photoLink" };
   url.protocol = "https:";
   const { data: own, error: lookup } = await attempt(
-    asViewer((db) => db.selectFrom("url_submissions").select("id").where("id", "=", submissionId).executeTakeFirst()),
+    asViewer((db) => db.selectFrom("url_submissions").select("extracted").where("id", "=", submissionId).executeTakeFirst()),
   );
   if (lookup || !own) return { error: "generic" };
+  // The database has the last word on both. Asking first saves the shop a pointless visit.
+  const { images = [] } = (own.extracted ?? {}) as Partial<Extracted>;
+  if (images.length >= maxPhotos) return { error: "photoLimit" };
+  if (!(await mayRead())) return { error: "rateLimit" };
   try {
     await resizePhoto(await fetchPhoto(url), 240);
   } catch (error) {
@@ -151,6 +159,7 @@ export const addBrand = formAction(async (form) => {
 /** Follows the brand whose site this is, adding it first if LAMMA doesn't have it yet. */
 async function sendSite(link: URL, form: FormData): Promise<FormState> {
   const locale = await getLocale();
+  if (isShortLink(link) && !(await mayRead())) return failed(form, "linkLimit");
   const target = isShortLink(link) ? (await read(link)).final : link.toString();
   if (!target) return wrong(form, "link", "brandSite");
   const url = new URL(target);
@@ -164,7 +173,7 @@ async function sendSite(link: URL, form: FormData): Promise<FormState> {
 
   // The front page is where a brand says its name.
   const home = new URL("/", url);
-  const id = await begin({
+  const id = await beginSubmission({
     p_url: home.toString(), p_canonical: canonicalUrl(home), p_channel: channel.parse(form.get("channel")), p_kind: "brand",
   });
   if (!id) return failed(form, "linkLimit");
