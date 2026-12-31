@@ -30,17 +30,11 @@ async function leave(db: pg.Client, room: number, max: number, ...parts: string[
      on conflict (key) do update set count = excluded.count, resets_at = excluded.resets_at`, [key, max - room]);
 }
 
-/**
- * Products that anybody can open. Other tests publish products of private brands, which rightly answer 404 here.
- * The date leaves out the product whose brand changes while "only photos of openly listed brands" runs.
- */
-const openlyListed = `p.status = 'published' and p.published_at > '2001-01-01' and (p.brand_id is null or exists (
-  select 1 from public.brands b where b.id = p.brand_id and b.status = 'published' and b.listing = 'public'))`;
-
+/** The straw hat is left out, because it has no picture to answer with. Ids are random, so it can come first. */
 const publicPhoto = async (db: pg.Client, offset = 0): Promise<string> =>
   (await db.query(
     `select i.id from public.product_images i join public.products p on p.id = i.product_id
-     where ${openlyListed} order by i.id offset $1 limit 1`, [offset])).rows[0].id;
+     where p.status = 'published' and i.url not like '%/straw-hat.jpg' order by i.id offset $1 limit 1`, [offset])).rows[0].id;
 
 /** Follows a new invented store and opens Home, where its products are. Returns its address. */
 async function followStore(page: Page): Promise<string> {
@@ -174,7 +168,7 @@ test("a short link is not followed past the limit", async ({ page, db }) => {
 test("views stop counting past the limit, and the page still opens", async ({ page, db }) => {
   const { email } = await registerAndSkip(page);
   const id = await userId(db, email);
-  const { rows: products } = await db.query(`select p.id from public.products p where ${openlyListed} order by p.id limit 2`);
+  const { rows: products } = await db.query("select id from public.products where status = 'published' order by id limit 2");
   const views = async () => Number((await db.query("select count(*) from public.product_events where user_id = $1", [id])).rows[0].count);
   await leave(db, 1, 100, "events", "view", id);
   await page.goto(`/en/product/${products[0].id}`);
