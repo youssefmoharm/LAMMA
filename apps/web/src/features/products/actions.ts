@@ -1,6 +1,7 @@
 "use server";
 
 import { z } from "zod";
+import { mayRecord } from "@/lib/auth/limits";
 import { attempt, runAs } from "@/lib/database";
 import { getUserId } from "@/lib/session";
 
@@ -12,5 +13,6 @@ export async function recordEvent(...args: z.infer<typeof input>): Promise<void>
   const userId = await getUserId();
   if (!parsed.success || !userId) return;
   const [productId, event] = parsed.data;
+  if (!(await mayRecord(userId, event))) return;
   await attempt(runAs(userId, (db) => db.insertInto("product_events").values({ user_id: userId, product_id: productId, event }).execute()));
 }

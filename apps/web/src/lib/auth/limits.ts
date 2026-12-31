@@ -7,6 +7,8 @@ import { env } from "@/lib/env";
 
 const minute = 60;
 const hour = 60 * minute;
+/** Also how long a refused browser is told to wait. */
+export const photoWindow = 10 * minute;
 
 type Limit = { key: string; max: number; seconds: number };
 
@@ -59,4 +61,23 @@ export async function forgetGuesses(email: string): Promise<void> {
 /** Before anything that sends an email, whether or not the address has an account. */
 export async function mayEmail(email: string): Promise<boolean> {
   return take([limit(5, hour, "email", email), limit(60, hour, "emails", await network())]);
+}
+
+/**
+ * Before a photo is fetched from its shop and redrawn. A long page of new
+ * photos fits several times over. Pass null for someone who is not signed in.
+ */
+export async function mayLoadPhoto(userId: string | null): Promise<boolean> {
+  const everyone = limit(3000, photoWindow, "photos", await network());
+  return take(userId ? [limit(600, photoWindow, "photos", "person", userId), everyone] : [everyone]);
+}
+
+/** Before reading a link that `begin_submission` does not count: a photo's, or a short one. */
+export async function mayReadLink(userId: string): Promise<boolean> {
+  return take([limit(30, 10 * minute, "links", userId)]);
+}
+
+/** Before keeping an event. Visits to stores have room of their own, so that views cannot crowd them out. */
+export async function mayRecord(userId: string, event: string): Promise<boolean> {
+  return take([limit(100, 10 * minute, "events", event, userId), limit(500, 24 * hour, "events a day", event, userId)]);
 }

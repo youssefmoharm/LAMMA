@@ -1,9 +1,10 @@
 import { createHash } from "node:crypto";
 import { parsePublicUrl } from "@lamma/core/urls";
+import { mayLoadPhoto, photoWindow } from "@/lib/auth/limits";
 import { fetchPhoto, resizePhoto } from "@/lib/links/photo";
 import { FetchFailure } from "@/lib/links/safe-fetch";
 import { photoWidths } from "@/lib/photo-widths";
-import { asViewer } from "@/lib/session";
+import { asViewer, getUserId } from "@/lib/session";
 
 export const maxDuration = 20;
 
@@ -81,6 +82,10 @@ export async function GET(request: Request, { params }: { params: Promise<{ key:
   const cache = photo.shared ? "public, max-age=604800, s-maxage=2592000, stale-while-revalidate=604800" : "private, no-cache";
   const etag = `"${createHash("sha256").update(`${width} ${url}`).digest("base64url").slice(0, 27)}"`;
   if (request.headers.get("if-none-match") === etag) return new Response(null, { status: 304, headers: { ETag: etag, "Cache-Control": cache } });
+  // Everything above is one small lookup. From here it costs the shop a visit and LAMMA a redraw.
+  if (!(await mayLoadPhoto(await getUserId()))) {
+    return new Response(null, { status: 429, headers: { "Cache-Control": "no-store", "Retry-After": String(photoWindow) } });
+  }
   try {
     return picture(await resizePhoto(await fetchPhoto(url), width), { "Cache-Control": cache, ETag: etag });
   } catch (error) {

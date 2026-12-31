@@ -28,19 +28,22 @@ export async function saveFromStore(brandId: string, storeId: string): Promise<{
   const store = await getStore(locale, brandId);
   const found = store && (await getStoreHost(store));
   if (!store || !found || found === "failed" || !found.host) return { error: "failed" };
+  // From here it is a link this shopper adds, under the same limits, counted before the store is asked.
+  const home = `https://${found.host}/`;
+  const begun = await attempt(call("begin_submission", { p_url: home, p_canonical: home, p_channel: "paste", p_kind: "product" }));
+  if (begun.error) return { error: begun.error.hint === "rate_limit" ? "limit" : "failed" };
   const product = await lookUp(found.host, storeId, locale).catch((error: unknown) => {
     if (!(error instanceof FetchFailure)) throw error;
-    return null;
-  });
-  if (!product) return { error: "failed" };
-  const link = canonicalUrl(new URL(product.url));
-  // From here it is a link this shopper added, under the same limits.
-  const begun = await attempt(call("begin_submission", { p_url: product.url, p_canonical: link, p_channel: "paste", p_kind: "product" }));
-  if (begun.error) return { error: begun.error.hint === "rate_limit" ? "limit" : "failed" };
+    return error.reason;
+  }) ?? "not_found";
+  if (typeof product === "string") {
+    await attempt(call("finish_submission", { p_id: begun.data, p_status: "failed", p_reason: product, p_extracted: null }));
+    return { error: "failed" };
+  }
   const price = product.price && !product.price.from ? product.price : null;
   const { data: id, error } = await attempt((async () => {
     await call("finish_submission", {
-      p_id: begun.data, p_status: "extracted", p_reason: "",
+      p_id: begun.data, p_status: "extracted", p_reason: "", p_canonical: canonicalUrl(new URL(product.url)), p_final: product.url,
       p_extracted: {
         title: product.title, description: null, brand: store.name, price: price?.amount ?? null, currency: price?.currency ?? null,
         availability: product.inStock ? "in_stock" : "out_of_stock", images: product.photo ? [product.photo] : [], siteName: store.name, isProduct: true,

@@ -9,6 +9,7 @@ import { z } from "zod";
 import { redirect } from "@/i18n/navigation";
 import { setFollowing } from "@/features/library/actions";
 import type { ErrorKey, FormState } from "@/lib/action-state";
+import { mayReadLink } from "@/lib/auth/limits";
 import { attempt } from "@/lib/database";
 import { failed, formAction, invalid, text, wrong } from "@/lib/form";
 import type { Extracted } from "@/lib/links/extract";
@@ -16,7 +17,7 @@ import { fetchPhoto, resizePhoto } from "@/lib/links/photo";
 import { readPage } from "@/lib/links/read-page";
 import { FetchFailure } from "@/lib/links/safe-fetch";
 import { isFrontPage, isSharedSite, isShortLink, isSocial } from "@/lib/links/sites";
-import { asViewer, call } from "@/lib/session";
+import { asViewer, call, getUserId } from "@/lib/session";
 import { getBrandOfStore, getSubmission, type Gap } from "./data";
 
 /** Something this shopper can already open: published, or saved by them before. */
@@ -62,6 +63,12 @@ async function begin(args: Functions["begin_submission"]["args"]): Promise<strin
   const { data, error } = await attempt(call("begin_submission", args));
   if (error && error.hint !== "rate_limit") throw error;
   return data ?? null;
+}
+
+/** The same promise for a link that is read without a submission of its own. */
+async function mayRead(): Promise<boolean> {
+  const userId = await getUserId();
+  return userId !== null && (await mayReadLink(userId));
 }
 
 /** Coming from another app, "back" should leave LAMMA and not add the same thing again. */
@@ -121,15 +128,22 @@ export const saveSubmission = formAction(async (form) => {
   return redirect({ href: { pathname: `/product/${productId}`, query: { from: "added" } }, locale: await getLocale() });
 });
 
+/** As in `add_submission_photo`. */
+const maxPhotos = 24;
+
 /** Checks a pasted photo link by fetching it, then returns its place in the list. */
 export async function addPhoto(submissionId: string, link: string): Promise<{ index: number } | { error: ErrorKey }> {
   const url = parsePublicUrl(findLink(String(link)));
   if (!url || !z.uuid().safeParse(submissionId).success) return { error: "photoLink" };
   url.protocol = "https:";
   const { data: own, error: lookup } = await attempt(
-    asViewer((db) => db.selectFrom("url_submissions").select("id").where("id", "=", submissionId).executeTakeFirst()),
+    asViewer((db) => db.selectFrom("url_submissions").select("extracted").where("id", "=", submissionId).executeTakeFirst()),
   );
   if (lookup || !own) return { error: "generic" };
+  // The database has the last word on both. Asking first saves the shop a pointless visit.
+  const { images = [] } = (own.extracted ?? {}) as Partial<Extracted>;
+  if (images.length >= maxPhotos) return { error: "photoLimit" };
+  if (!(await mayRead())) return { error: "rateLimit" };
   try {
     await resizePhoto(await fetchPhoto(url), 240);
   } catch (error) {
@@ -151,6 +165,7 @@ export const addBrand = formAction(async (form) => {
 /** Follows the brand whose site this is, adding it first if LAMMA doesn't have it yet. */
 async function sendSite(link: URL, form: FormData): Promise<FormState> {
   const locale = await getLocale();
+  if (isShortLink(link) && !(await mayRead())) return failed(form, "linkLimit");
   const target = isShortLink(link) ? (await read(link)).final : link.toString();
   if (!target) return wrong(form, "link", "brandSite");
   const url = new URL(target);
