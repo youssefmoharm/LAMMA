@@ -4,8 +4,9 @@ import { siteDomain } from "@lamma/core/urls";
 import type { Availability, BrandCard, Functions, ProductCard } from "@lamma/database/types";
 import { sql } from "kysely";
 import { jsonArrayFrom } from "kysely/helpers/postgres";
-import type { Db } from "@/lib/database";
-import { asViewer, call } from "@/lib/session";
+import { runAs, type Db } from "@/lib/database";
+import { productPath } from "@/lib/paths";
+import { asViewer, call, getUserId } from "@/lib/session";
 
 export type Category = { id: string; slug: string; name: string };
 export type Price = {
@@ -30,6 +31,8 @@ export type ProductSummary = {
   merchant: string;
   isListed: boolean;
   isSaved: boolean;
+  /** Described by this shopper, for themselves alone. */
+  isPersonal: boolean;
 };
 export type BrandSummary = {
   id: string;
@@ -82,6 +85,7 @@ const toProduct = (row: ProductCard, locale: Locale): ProductSummary => ({
   merchant: row.merchant_name ?? "",
   isListed: row.is_listed ?? true,
   isSaved: row.is_saved ?? false,
+  isPersonal: row.is_personal ?? false,
 });
 
 const toBrand = (row: BrandCard, locale: Locale): BrandSummary => ({
@@ -154,6 +158,8 @@ export type ProductDetails = Omit<ProductSummary, "photo"> & {
   store: string;
   categories: Category[];
   isPublished: boolean;
+  /** Opens for people without an account too. */
+  isPublic: boolean;
   /** Set when the details are this shopper's own: where to correct them. */
   submissionId: string | null;
 };
@@ -167,6 +173,7 @@ const readProduct = (db: Db, id: string) =>
     .select((eb) => [
       "product.id", "product.title", "product.description", "product.product_url", "product.price", "product.original_price",
       "product.currency_code", "product.availability", "product.last_verified_at", "product.released_at", "product.status",
+      "product.brand_id", "brand.listing as brand_listing",
       "merchant.name as merchant", "brand.slug as brand_slug", "brand.name as brand_name", "brand.name_ar as brand_name_ar",
       jsonArrayFrom(
         eb.selectFrom("product_images as image").select("image.id").whereRef("image.product_id", "=", "product.id").orderBy("image.position"),
@@ -212,7 +219,8 @@ const toListedBrand = (row: { brand_slug: string | null; brand_name: string | nu
 
 export async function getProduct(locale: Locale, id: string): Promise<ProductDetails | null> {
   // Row-level security decides whether this shopper may see the product.
-  const [row, own] = await asViewer(async (db) => [await readProduct(db, id), await readSaved(db, id)] as const);
+  const userId = await getUserId();
+  const [row, own] = await runAs(userId, async (db) => [await readProduct(db, id), userId ? await readSaved(db, id) : undefined] as const);
   if (!row) return null;
   if (row.status !== "published" && own?.custom_title) {
     const url = own.custom_url ?? row.product_url;
@@ -231,7 +239,9 @@ export async function getProduct(locale: Locale, id: string): Promise<ProductDet
       merchant: row.merchant,
       isListed: true,
       isSaved: true,
+      isPersonal: true,
       isPublished: false,
+      isPublic: false,
       submissionId: own.submission_id,
       url,
       store: storeName(url),
@@ -255,8 +265,10 @@ export async function getProduct(locale: Locale, id: string): Promise<ProductDet
     merchant: row.merchant,
     isListed: row.status === "published" || row.status === "pending",
     isSaved: own !== undefined,
+    isPersonal: false,
     url: row.product_url,
     isPublished: row.status === "published",
+    isPublic: row.status === "published" && (row.brand_id === null || row.brand_listing === "public"),
     submissionId: null,
     store: storeName(row.product_url),
     categories: row.categories.map((category) => toCategory(category, locale)),
@@ -303,18 +315,19 @@ export type BrandDetails = Omit<BrandSummary, "covers" | "productCount"> & {
   description: { text: string; lang: Locale } | null;
   websiteUrl: string | null;
   categories: Category[];
+  /** Opens for people without an account too. */
+  isPublic: boolean;
 };
 
 export async function getBrand(locale: Locale, slug: string): Promise<BrandDetails | null> {
-  const row = await asViewer((db) =>
-    db
+  const userId = await getUserId();
+  const [row, followed] = await runAs(userId, async (db) => {
+    const found = await db
       .selectFrom("brands as brand")
       .leftJoin("brand_logos as logo", "logo.brand_id", "brand.id")
-      // Shoppers can read their own follows only.
-      .leftJoin("user_followed_brands as follow", "follow.brand_id", "brand.id")
       .select((eb) => [
         "brand.id", "brand.slug", "brand.name", "brand.name_ar", "brand.description_en", "brand.description_ar", "brand.website_url",
-        "brand.origin_country_code", "brand.verification", "logo.id as logo_id", "follow.brand_id as followed",
+        "brand.origin_country_code", "brand.verification", "brand.listing", "logo.id as logo_id",
         jsonArrayFrom(
           eb
             .selectFrom("brand_categories as link")
@@ -326,8 +339,13 @@ export async function getBrand(locale: Locale, slug: string): Promise<BrandDetai
       ])
       .where("brand.slug", "=", slug)
       .where("brand.status", "=", "published")
-      .executeTakeFirst(),
-  );
+      .executeTakeFirst();
+    // Shoppers can read their own follows only, and visitors have none.
+    const follow = found && userId
+      ? await db.selectFrom("user_followed_brands").select("brand_id").where("brand_id", "=", found.id).executeTakeFirst()
+      : undefined;
+    return [found, follow !== undefined] as const;
+  });
   if (!row) return null;
   // Show the other language rather than nothing, marked as such.
   const other: Locale = locale === "ar" ? "en" : "ar";
@@ -340,11 +358,39 @@ export async function getBrand(locale: Locale, slug: string): Promise<BrandDetai
     logoUrl: photoUrl(row.logo_id && `logo-${row.logo_id}`),
     isEgyptian: row.origin_country_code === "EG",
     isVerified: row.verification === "verified",
-    isFollowed: row.followed !== null,
+    isFollowed: followed,
+    isPublic: row.listing === "public",
     description: texts[lang] ? { text: texts[lang], lang } : null,
     websiteUrl: row.website_url,
     categories: row.categories.map((category) => toCategory(category, locale)),
   };
+}
+
+// The site map
+
+/** The most products it lists, newest first. A single file may hold 50,000 addresses, and each page has two. */
+const mapLimit = 20_000;
+
+/** Every brand and product page that opens without an account. The database is asked as a visitor, whoever is asking here. */
+export async function listPublicPages(): Promise<{ path: string; updatedAt: string }[]> {
+  const [brands, products] = await runAs(null, async (db) => [
+    await db.selectFrom("brands").select(["slug", "updated_at"]).orderBy("created_at", "desc").limit(4_000).execute(),
+    await db
+      .selectFrom("products as product")
+      .leftJoin("brands as brand", "brand.id", "product.brand_id")
+      .select(["product.id", "product.title", "product.updated_at", "brand.slug as brand_slug"])
+      .where("product.title", "is not", null)
+      .orderBy("product.published_at", "desc")
+      .limit(mapLimit)
+      .execute(),
+  ] as const);
+  return [
+    ...brands.map((row) => ({ path: `/brand/${row.slug}`, updatedAt: row.updated_at.toISOString() })),
+    ...products.map((row) => ({
+      path: productPath({ id: row.id, title: row.title ?? "", isPersonal: false, brand: { slug: row.brand_slug } }),
+      updatedAt: row.updated_at.toISOString(),
+    })),
+  ];
 }
 
 // Saved products and collections

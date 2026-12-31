@@ -2,30 +2,44 @@ import { ArrowUpRight, BadgeCheck } from "lucide-react";
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
-import { cache, Suspense } from "react";
+import { Suspense } from "react";
+import { JsonLd } from "@/components/json-ld";
 import { Notice } from "@/components/notice";
 import { SectionHeading } from "@/components/section-heading";
 import { ShowMore } from "@/components/show-more";
 import { BrandLogo } from "@/features/brands/brand-logo";
 import { FollowButton } from "@/features/brands/follow-button";
-import { getBrand, searchProducts } from "@/features/catalogue";
+import { loadBrand } from "@/features/brands/load";
+import { searchProducts } from "@/features/catalogue";
 import { CardsSkeleton, ProductGrid } from "@/features/products/product-grid";
 import { getShopFor, type Store } from "@/features/stores/data";
 import { shelfCount, Shelves } from "@/features/stores/shelves";
 import { ShopForSwitch } from "@/features/stores/shop-for-switch";
 import { ReportButton } from "@/features/reports/report-button";
+import { ShareButton } from "@/features/share/share-button";
 import { Link } from "@/i18n/navigation";
+import { env } from "@/lib/env";
+import { describePublicPage, summarize } from "@/lib/public-page";
 import { readCount, type RawQuery } from "@/lib/query";
+import { getUserId } from "@/lib/session";
 
 export const maxDuration = 30;
 
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<RawQuery> };
 
-const loadBrand = cache(async (slug: string) => getBrand(await getLocale(), slug));
-
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const brand = await loadBrand((await params).slug);
-  return { title: brand?.name };
+  const [brand, locale, t] = await Promise.all([params.then(({ slug }) => loadBrand(slug)), getLocale(), getTranslations("brandPage")]);
+  if (!brand) return {};
+  if (!brand.isPublic) return { title: brand.name, robots: { index: false } };
+  return {
+    title: brand.name,
+    ...describePublicPage({
+      locale,
+      path: `/brand/${brand.slug}`,
+      title: brand.name,
+      description: brand.description ? summarize(brand.description.text) : t("about", { brand: brand.name }),
+    }),
+  };
 }
 
 export default async function BrandPage({ params, searchParams }: Props) {
@@ -33,10 +47,11 @@ export default async function BrandPage({ params, searchParams }: Props) {
   const brand = await loadBrand(slug);
   if (!brand) notFound();
   const count = readCount(raw);
-  const [arrivals, products, shopFor] = await Promise.all([
+  const [arrivals, products, shopFor, userId] = await Promise.all([
     searchProducts(locale, { p_brand: slug, p_new_only: true, p_sort: "newest" }, 4),
     searchProducts(locale, { p_brand: slug, p_sort: "newest" }, count),
     getShopFor(),
+    getUserId(),
   ]);
   // Without products of LAMMA's own, the brand's store shows what it has now.
   const store: Store | null = !products.items.length && brand.websiteUrl
@@ -46,6 +61,18 @@ export default async function BrandPage({ params, searchParams }: Props) {
 
   return (
     <div className="page">
+      {brand.isPublic && (
+        <JsonLd
+          data={{
+            "@type": "Brand",
+            name: brand.name,
+            url: `${env.siteUrl}/${locale}/brand/${slug}`,
+            ...(brand.logoUrl && { logo: env.siteUrl + brand.logoUrl }),
+            ...(brand.description && { description: brand.description.text }),
+            ...(brand.websiteUrl && { sameAs: brand.websiteUrl }),
+          }}
+        />
+      )}
       {raw.from === "added" && brand.isFollowed && <div className="pt-6"><Notice tone="success">{t("added")}</Notice></div>}
       <header className="grid gap-6 pt-10 pb-12 sm:pt-16 md:grid-cols-[auto_1fr_auto] md:gap-10">
         <BrandLogo brand={brand} className="size-24 text-4xl md:size-32 md:text-5xl" />
@@ -86,7 +113,10 @@ export default async function BrandPage({ params, searchParams }: Props) {
             </ul>
           )}
         </div>
-        <div className="md:pt-3"><FollowButton brand={brand} /></div>
+        <div className="flex flex-wrap items-start gap-3 md:flex-col md:items-stretch md:pt-3">
+          <FollowButton brand={brand} />
+          {brand.isPublic && <ShareButton link={`/${locale}/brand/${slug}`} title={brand.name} />}
+        </div>
       </header>
       {showArrivals && (
         <section className="mb-16">
@@ -97,7 +127,7 @@ export default async function BrandPage({ params, searchParams }: Props) {
       <section>
         <div className="flex flex-wrap items-start justify-between gap-x-6">
           <SectionHeading title={t("products")} />
-          {store && <div className="mb-5"><ShopForSwitch value={shopFor} /></div>}
+          {store && userId && <div className="mb-5"><ShopForSwitch value={shopFor} /></div>}
         </div>
         {store ? (
           <Suspense key={shopFor} fallback={<CardsSkeleton />}><Shelves stores={[store]} shopFor={shopFor} count={readCount(raw, shelfCount)} /></Suspense>

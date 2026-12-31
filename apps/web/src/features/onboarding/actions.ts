@@ -3,6 +3,7 @@
 import { idListSchema } from "@lamma/core/validation";
 import { getLocale } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
+import { takeNext } from "@/lib/auth/accounts";
 import { failed, formAction } from "@/lib/form";
 import { call } from "@/lib/session";
 
@@ -17,5 +18,5 @@ export const saveChoices = formAction(async (form) => {
   if (!interests.success || !brands.success) return failed(form, "generic");
   await call("complete_onboarding", { p_category_ids: interests.data, p_brand_ids: brands.data });
   if (form.get("return") === "settings") return redirect({ href: "/settings", locale: await getLocale() });
-  return { status: "success" };
+  return { status: "success", values: { next: await takeNext() } };
 });

@@ -3,12 +3,13 @@ import createIntlMiddleware from "next-intl/middleware";
 import { NextResponse, type NextRequest } from "next/server";
 import { routing } from "@/i18n/routing";
 import { authOptions } from "@/lib/auth/options";
+import { privateSections } from "@/lib/sections";
 
 const handleI18n = createIntlMiddleware(routing);
 // Without the plugin that writes cookies through Next.js: there is a response to put them on here.
 const auth = betterAuth(authOptions);
 
-const signedInOnly = /^\/(?:home|discover|product|brand|brands|saved|collections|add|admin|settings|onboarding)(?:\/|$)/;
+const signedInOnly = new RegExp(`^/(?:${privateSections.join("|")})(?:/|$)`);
 const signedOutOnly = /^\/(?:sign-in|sign-up)?$/;
 
 /**

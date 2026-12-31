@@ -6,7 +6,7 @@ The browser talks only to Next.js, and Next.js talks to Postgres as the signed-i
 
 The app logs in as `lamma_app`, which can reach only the `accounts` schema. For everything else, `src/lib/database.ts` opens a transaction, switches to `lamma_shopper` or `lamma_visitor`, and sets who is asking. Row-level security reads that. The owner's login, which could bypass it, is used only for migrations and never given to the app.
 
-`src/proxy.ts` refreshes the session and resolves the language on each page request. Its redirects are a convenience. Pages check the session again through `requireViewer`, and the database has the final say.
+`src/proxy.ts` refreshes the session and resolves the language on each page request. Its redirects are a convenience. Each section listed in `src/lib/sections.ts` checks the session again in its own layout (`MembersOnly`), and the database has the final say.
 
 ## Decisions
 
@@ -66,10 +66,23 @@ The app logs in as `lamma_app`, which can reach only the `accounts` schema. For 
 
 **Men's or women's is what the store says.** The title decides, then the store's own tags and sections. A product that says neither appears under "Everything" only.
 
+**Discover, brands and products open without an account.** Anything personal asks the visitor to join and brings them back to the same page. The database is asked as `lamma_visitor`, so a page is public exactly when its brand and product are. What a shopper added for themselves, and brands only their followers see, answer 404 like something that does not exist, and Share gives the store's own link instead.
+
+**Only the id in a product's address counts.** The words before it come from the public title, and the canonical link names the one real spelling. Personal products have no words, because the title is the shopper's own.
+
+**A missing page is decided before anything is sent.** A page behind a `loading.tsx` has already answered 200 when it finds nothing, so the layouts of `product/[id]` and `brand/[slug]` look first. They skip this when the app itself asks, or every link on screen would cost a query. Do not add a `loading.tsx` above them.
+
+**Search engines are told what the page says, no more.** The structured data leaves out a price older than 14 days and stock nobody checked. Filtered lists are not indexed, except one category at a time. `/sitemap.xml` is read as a visitor and kept for an hour.
+
+**A shared product has a picture of its own.** `/photo/share/[id]` draws the shop's photo beside LAMMA's mark, as a JPEG and without a price, because chats keep pictures for months. It is limited to 300 in 10 minutes for each network, and caches answer most requests.
+
 **List state lives in the address.** Search, filters and length survive opening a product and going back.
 
 ## Known limits
 
+- Visits without an account wake the database, so crawlers use up some of Neon's free hours. Public pages are not cached yet.
+- The site map lists the newest 20,000 products.
+- Visitors are not counted, so staff see store visits by signed-in shoppers only.
 - Photos are fetched from the store when a cache does not have them. They are not stored, so a photo disappears when the store removes it. The photo route has no limit for each person; add one at the host before a public launch.
 - Pages that build their content in the browser often give no details. The shopper types them in.
 - Lists stop at 240 items and ask the shopper to search or filter.

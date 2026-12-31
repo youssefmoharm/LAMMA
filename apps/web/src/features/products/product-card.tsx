@@ -2,6 +2,7 @@ import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import type { ProductSummary } from "@/features/catalogue";
 import { Link } from "@/i18n/navigation";
+import { productPath } from "@/lib/paths";
 import { PriceTag } from "./price";
 import { ProductImage } from "./product-image";
 import { SaveButton } from "./save-button";
@@ -38,7 +39,7 @@ export function ProductCard({ product, lead = false, eager = false, action }: Pr
           </Link>
         )}
         <h3 className={`leading-snug [overflow-wrap:anywhere] ${lead ? "text-lg" : "line-clamp-2 text-[0.9375rem]"}`}>
-          <Link href={`/product/${product.id}`} className="after:absolute after:inset-0 after:rounded-sm focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-4 focus-visible:after:outline-brand">
+          <Link href={productPath(product)} className="after:absolute after:inset-0 after:rounded-sm focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-4 focus-visible:after:outline-brand">
             <bdi>{product.title}</bdi>
           </Link>
         </h3>

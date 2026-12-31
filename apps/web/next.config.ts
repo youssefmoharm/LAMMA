@@ -14,6 +14,9 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   transpilePackages: ["@lamma/core", "@lamma/database"],
   turbopack: { root: path.join(import.meta.dirname, "../..") },
+  // Titles and sharing tags always arrive in the head. Chat apps look nowhere
+  // else, and Next.js's own list of them leaves some out, such as Telegram.
+  htmlLimitedBots: /.*/,
   experimental: {
     // Avatars are capped at 2 MB; leave room for the multipart envelope.
     serverActions: { bodySizeLimit: "3mb" },

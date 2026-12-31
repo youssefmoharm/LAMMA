@@ -28,7 +28,7 @@ export function OnboardingForm({ interests, brands, chosenInterests = [], editin
   const saveAndLeave = async (previous: FormState, form: FormData) => {
     const result = await saveChoices(previous, form);
     if (result.status === "success") {
-      window.location.replace(getPathname({ href: "/home", locale }));
+      window.location.replace(getPathname({ href: result.values?.next ?? "/home", locale }));
       await new Promise(() => {}); // Keeps the button busy until the page changes.
     }
     return result;

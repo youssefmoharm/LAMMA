@@ -1,4 +1,4 @@
-select plan(66);
+select plan(70);
 
 -- Start from an empty catalogue and no staff, so that sample data cannot affect a result.
 delete from products; delete from brands; delete from merchants; delete from user_roles;
@@ -178,5 +178,17 @@ select throws_ok($$select admin_set_role('admin@test.example', 'admin', false)$$
 set local role lamma_visitor;
 set local lamma.viewer_id = '';
 select throws_ok($$select * from home_feed()$$, '42501', null, 'visitors have no feed');
+create function pg_temp.open_pages() returns text language sql as $$ select concat_ws(' ',
+  (select count(*) from products p left join brands b on b.id = p.brand_id where b.slug = 'delta' and p.updated_at is not null),
+  (select count(*) from product_images i join products p on p.id = i.product_id join brands b on b.id = p.brand_id where b.slug = 'delta'),
+  (select count(*) from search_products(p_brand => 'delta')),
+  (select count(*) from brands where slug = 'delta' and updated_at is not null)) $$;
+select is(pg_temp.open_pages(), '2 0 2 1', 'they open a public brand and its products');
+reset role;
+update brands set listing = 'private' where slug = 'delta';
+set local role lamma_visitor;
+select is(pg_temp.open_pages(), '0 0 0 0', 'and nothing of a private one');
+select is((select count(*) from products where status <> 'published')::int, 0, 'or of what nobody has published');
+select throws_ok($$select * from saved_products$$, '42501', null, 'or of anybody''s library');
 
 select finish();

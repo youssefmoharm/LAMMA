@@ -45,6 +45,11 @@ const guesses = async (email: string) => [
   limit(100, hour, "guess", email),
 ];
 
+/** Before a shared link's picture is fetched from its shop and drawn. Caches answer most requests. */
+export async function mayDrawShareImage(): Promise<boolean> {
+  return take([limit(300, 10 * minute, "share images", await network())]);
+}
+
 /** Before checking a password. */
 export async function mayGuess(email: string): Promise<boolean> {
   return take([...(await guesses(email)), limit(300, 15 * minute, "guesses", await network())]);
