@@ -1,9 +1,9 @@
 import "server-only";
 import type { Locale } from "@lamma/core/locales";
 import { canonicalUrl } from "@lamma/core/urls";
-import { unstable_cache } from "next/cache";
-import { findCatalogue, readCatalogue, type StoreProduct } from "@/lib/stores/catalogue";
-import { FetchFailure } from "@/lib/links/safe-fetch";
+import { catalogueHost, cataloguePage, type Found } from "@/lib/stores/cached";
+import type { StoreProduct } from "@/lib/stores/catalogue";
+import { everything, forSide, type Wish } from "@/lib/stores/wish";
 import { asViewer, call, getUserId } from "@/lib/session";
 
 export type ShopFor = "men" | "women" | "all";
@@ -12,12 +12,13 @@ export const shopForOptions = ["men", "women", "all"] as const satisfies ShopFor
 /** What this shopper chose, or else what their interests say. Everything, for a visitor. */
 export const getShopFor = async (): Promise<ShopFor> => ((await getUserId()) ? ((await call("my_shop_for", {})) as ShopFor) : "all");
 
-export type Store = { id: string; slug: string | null; name: string; websiteUrl: string };
+export type Store = { id: string; slug: string | null; name: string; /** In both languages, for searching. */ names: string; websiteUrl: string };
 
 const toStore = (row: { id: string; slug: string | null; name: string; name_ar: string | null; website_url: string }, locale: Locale): Store => ({
   id: row.id,
   slug: row.slug,
   name: (locale === "ar" && row.name_ar) || row.name,
+  names: [row.name, row.name_ar].filter(Boolean).join(" "),
   websiteUrl: row.website_url,
 });
 
@@ -36,55 +37,32 @@ export async function getStore(locale: Locale, brandId: string): Promise<Store |
   return row?.website_url ? toStore({ ...row, website_url: row.website_url }, locale) : null;
 }
 
-// The time is part of each key, because the cache would otherwise hand out an
-// expired answer once more while it fetches the next. A failure is remembered
-// too, so that a store in trouble is left alone for a while.
-const minutes = (length: number) => Math.floor(Date.now() / (length * 60_000));
-
-type Found = { host: string | null } | "failed";
-const failed = (what: string, site: string) => (error: unknown) => {
-  if (!(error instanceof FetchFailure)) throw error;
-  console.error(what, { site, reason: error.reason });
-  return "failed" as const;
-};
-const cachedHost = (origin: string, length: number): Promise<Found> =>
-  unstable_cache(
-    async () => findCatalogue(new URL(origin)).then((host) => ({ host }), failed("Store not reached", origin)),
-    ["store-host", origin, String(length), String(minutes(length))], { revalidate: length * 60 },
-  )();
-const cachedPage = (host: string, query: string, locale: Locale, cursor: string | null) =>
-  unstable_cache(
-    async () => readCatalogue(host, query, locale, cursor).then((page) => ({ ...page, readAt: Date.now() }), failed("Catalogue not read", host)),
-    ["store-page", host, query, locale, cursor ?? "", String(minutes(10))], { revalidate: 600 },
-  )();
-
-export async function getStoreHost(store: Store): Promise<Found> {
-  const origin = new URL(store.websiteUrl).origin.replace(/^http:/, "https:");
-  const found = await cachedHost(origin, 60);
-  // Down a moment ago is worth asking again sooner than "has no catalogue".
-  return found === "failed" ? cachedHost(origin, 10) : found;
-}
+export const getStoreHost = (store: Store): Promise<Found> => catalogueHost(store.websiteUrl);
 
 export type StoreItem = StoreProduct & { store: Store; checkedAt: number; savedId: string | null };
 type Shelf = { store: Store; state: "open" | "none" | "failed"; items: StoreItem[]; hasMore: boolean };
 
-/** Enough of a store's products for one side of the shop. Stops early when the store is slow. */
-async function readShelf(store: Store, shopFor: ShopFor, locale: Locale, wanted: number): Promise<Shelf> {
+/** What to look for when only a side of the shop was chosen. */
+export const wishFor = (shopFor: ShopFor): Wish => (shopFor === "all" ? everything : forSide(shopFor));
+
+/** Enough of a store's products that fit. Stops early when the store is slow. */
+async function readShelf(store: Store, wish: Wish, locale: Locale, wanted: number): Promise<Shelf> {
   const found = await getStoreHost(store);
   if (found === "failed") return { store, state: "failed", items: [], hasMore: false };
   if (!found.host) return { store, state: "none", items: [], hasMore: false };
   const items = new Map<string, StoreItem>();
   const deadline = Date.now() + 8_000;
+  const ask = wish.ask(store.names);
   let cursor: string | null = null;
-  for (let page = 0; page < 12; page++) {
-    const read: Awaited<ReturnType<typeof cachedPage>> = await cachedPage(found.host, shopFor === "all" ? "" : shopFor, locale, cursor);
+  for (let page = 0; page < wish.maxPages; page++) {
+    const read: Awaited<ReturnType<typeof cataloguePage>> = await cataloguePage(found.host, ask, locale, cursor);
     if (read === "failed") {
       if (items.size === 0) return { store, state: "failed", items: [], hasMore: false };
       break;
     }
     for (const product of read.products) {
-      // Shown under men's or women's only when the store itself says so.
-      if (shopFor === "all" || product.sides.includes(shopFor)) items.set(product.id, { ...product, store, checkedAt: read.readAt, savedId: null });
+      // A store's search is generous, so each answer is checked against what the store says about it.
+      if (wish.fits(product, store.names)) items.set(product.id, { ...product, store, checkedAt: read.readAt, savedId: null });
     }
     cursor = read.next;
     if (!cursor || items.size >= wanted || Date.now() > deadline) break;
@@ -93,17 +71,17 @@ async function readShelf(store: Store, shopFor: ShopFor, locale: Locale, wanted:
 }
 
 /** Read together. More brands than this take turns through the brand filter. */
-const maxStores = 12;
+export const maxStores = 12;
 
 export type Shelves = { items: StoreItem[]; hasMore: boolean; none: Store[]; failed: Store[] };
 
 /** Products from these stores, one from each in turn, so that a big catalogue does not bury a small one. */
-export async function getShelves(stores: Store[], shopFor: ShopFor, locale: Locale, count: number): Promise<Shelves> {
+export async function getShelves(stores: Store[], wish: Wish, locale: Locale, count: number): Promise<Shelves> {
   const asked = stores.slice(0, maxStores);
   // Stores without a catalogue leave their share of the page to the others.
   const hosts = await Promise.all(asked.map(getStoreHost));
   const open = hosts.filter((found) => found !== "failed" && found.host).length;
-  const shelves = await Promise.all(asked.map((store) => readShelf(store, shopFor, locale, Math.ceil(count / Math.max(open, 1)) + 1)));
+  const shelves = await Promise.all(asked.map((store) => readShelf(store, wish, locale, Math.ceil(count / Math.max(open, 1)) + 1)));
   const mixed: StoreItem[] = [];
   for (let row = 0; shelves.some((shelf) => row < shelf.items.length); row++) {
     mixed.push(...shelves.flatMap((shelf) => shelf.items[row] ?? []));

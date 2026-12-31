@@ -22,6 +22,8 @@ export type StoreProduct = {
   inStock: boolean;
   /** Who the store says it is for. Empty when it does not say. */
   sides: Side[];
+  /** Its title and the store's own tags and sections, to check a search against. */
+  about: string;
 };
 export type StorePage = { products: StoreProduct[]; next: string | null };
 
@@ -30,7 +32,8 @@ const words: Record<Side, RegExp> = {
   women: /\b(?:women|womens|woman|female|lad(?:y|ies))\b|نسائ|حريم|سيدات/i,
   kids: /\b(?:kids?|boys?|girls?|bab(?:y|ies)|child(?:ren)?|infants?|toddlers?|newborns?)\b|[أا]طفال|ولاد|بنات/i,
 };
-const named = (text: string): Side[] => (Object.keys(words) as Side[]).filter((side) => words[side].test(text.replace(/_/g, " ")));
+/** The sides a text names. */
+export const named = (text: string): Side[] => (Object.keys(words) as Side[]).filter((side) => words[side].test(text.replace(/_/g, " ")));
 
 /** The title decides if it says. Otherwise the store's own tags and sections do. */
 export function sidesOf(title: string, sections: string[]): Side[] {
@@ -78,6 +81,7 @@ function toProduct(value: unknown, host: string): StoreProduct | null {
   // The price before a discount, when it is one and the same for everything on sale.
   const before = new Set(variants.map((variant) => variant.list_price?.amount));
   const [list] = variants.map((variant) => variant.list_price);
+  const sections = [...tags, ...collections.map((section) => `${section.handle} ${section.title}`)];
   const single = range && range.min.amount === range.max.amount;
   return {
     id,
@@ -93,7 +97,8 @@ function toProduct(value: unknown, host: string): StoreProduct | null {
         }
       : null,
     inStock: variants.some((variant) => variant.availability?.available),
-    sides: sidesOf(title, [...tags, ...collections.map((section) => `${section.handle} ${section.title}`)]),
+    sides: sidesOf(title, sections),
+    about: [title, ...sections].join(" | ").slice(0, 1500),
   };
 }
 
@@ -145,11 +150,15 @@ async function ask(host: string, name: string, catalog: object) {
 const pageLength = 24;
 const context = (language: string) => ({ address_country: "EG", currency: "EGP", language });
 
-/** One page of what is in stock. `query` narrows it, and an empty one lists everything. */
-export async function readCatalogue(host: string, query: string, language: string, cursor: string | null): Promise<StorePage> {
+/** What to look for. An empty query lists everything. Amounts are whole pounds. */
+export type Ask = { query: string; min?: number; max?: number };
+
+/** One page of what is in stock. */
+export async function readCatalogue(host: string, { query, min, max }: Ask, language: string, cursor: string | null): Promise<StorePage> {
+  const price = { ...(min !== undefined && { min: min * 100 }), ...(max !== undefined && { max: max * 100 }) };
   const { products, pagination } = await ask(host, "search_catalog", {
     ...(query && { query }),
-    filters: { available: true },
+    filters: { available: true, ...(Object.keys(price).length > 0 && { price }) },
     context: context(language),
     pagination: { limit: pageLength, ...(cursor && { cursor }) },
   });
@@ -163,4 +172,18 @@ export async function readCatalogue(host: string, query: string, language: strin
 export async function lookUp(host: string, id: string, language: string): Promise<StoreProduct | null> {
   const { products } = await ask(host, "lookup_catalog", { ids: [id], context: context(language) });
   return products.map((product) => toProduct(product, host)).find((product) => product?.id === id) ?? null;
+}
+
+/** The last part of a product's address, which is its name on Shopify. */
+const handleOf = (link: URL): string | null => /\/products\/([^/]+)\/?$/.exec(link.pathname)?.[1]?.toLowerCase() ?? null;
+
+/** The product at this address, sold out or not. Stores look products up by id only, so this searches for its name. */
+export async function findByLink(host: string, link: URL, language: string): Promise<StoreProduct | null> {
+  const handle = handleOf(link);
+  if (!handle) return null;
+  const { products } = await ask(host, "search_catalog", {
+    // Read as a form value, which never fails on a malformed one.
+    query: (new URLSearchParams(`name=${handle}`).get("name") ?? "").replace(/-/g, " "), context: context(language), pagination: { limit: pageLength },
+  });
+  return products.map((product) => toProduct(product, host)).find((product) => product && handleOf(new URL(product.url)) === handle) ?? null;
 }
