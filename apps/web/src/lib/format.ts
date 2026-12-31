@@ -23,3 +23,8 @@ export function formatDate(date: Date, locale: Locale): string {
     timeZone: "Africa/Cairo",
   }).format(date);
 }
+
+/** Today in Cairo, as a newspaper dates itself. */
+export function formatToday(locale: Locale): string {
+  return new Intl.DateTimeFormat(tags[locale], { weekday: "long", day: "numeric", month: "long", timeZone: "Africa/Cairo" }).format(new Date());
+}

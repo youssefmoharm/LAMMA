@@ -366,6 +366,26 @@ export async function getBrand(locale: Locale, slug: string): Promise<BrandDetai
   };
 }
 
+/** The categories this brand has published products in. Row-level security leaves out what this shopper may not see. */
+export async function getBrandCategories(locale: Locale, brandId: string): Promise<Category[]> {
+  const rows = await asViewer((db) =>
+    db
+      .selectFrom("product_categories as category")
+      .select(["category.id", "category.slug", "category.name_en", "category.name_ar"])
+      .where(({ exists, selectFrom }) => exists(
+        selectFrom("product_category_links as link")
+          .innerJoin("products as product", "product.id", "link.product_id")
+          .select("link.product_id")
+          .whereRef("link.category_id", "=", "category.id")
+          .where("product.brand_id", "=", brandId)
+          .where("product.status", "=", "published"),
+      ))
+      .orderBy("category.sort_order")
+      .execute(),
+  );
+  return rows.map((row) => toCategory(row, locale));
+}
+
 // The site map
 
 /** The most products it lists, newest first. A single file may hold 50,000 addresses, and each page has two. */

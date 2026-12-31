@@ -152,7 +152,6 @@
   "home": {
     "greeting": "Hello, {name}",
     "greetingNoName": "Hello",
-    "introPersonal": "Picked from the brands you follow, your interests and what you save.",
     "introNew": "The latest on LAMMA. Follow a few brands to make this page yours.",
     "editInterests": "Edit interests",
     "pickInterests": "Pick interests",
@@ -162,7 +161,9 @@
     "allBrands": "All brands",
     "more": "More products",
     "emptyTitle": "The first products are on their way",
-    "emptyText": "We check every product before it appears here. Pick your interests and we'll put the right ones first."
+    "emptyText": "We check every product before it appears here. Pick your interests and we'll put the right ones first.",
+    "picked": "Picked for you",
+    "sections": "Browse by category"
   },
   "discover": {
     "title": "Discover",
@@ -242,8 +243,9 @@
     "emptyText": "Group what you save however you like: summer, work, or a birthday list.",
     "emptyCollectionTitle": "Ready for its first find",
     "emptyCollectionText": "Choose “Add to collection” on anything you have saved, or on any product page.",
-    "fromSaved": "Choose from Saved",
-    "fromDiscover": "Discover products"
+    "fromSaved": "Add from Saved",
+    "fromDiscover": "Discover products",
+    "savedLatest": "These are the last {count} products you saved."
   },
   "add": {
     "title": "Add to LAMMA",
@@ -421,7 +423,9 @@
     "products": "Products",
     "noProducts": "No products from this brand on LAMMA yet. Follow it and they will show up on your home page.",
     "added": "Added to your brands.",
-    "about": "Products from {brand} on LAMMA, with a link to the original store."
+    "about": "Products from {brand} on LAMMA, with a link to the original store.",
+    "allCategories": "Everything",
+    "noneInCategory": "Nothing in this category right now."
   },
   "admin": {
     "title": "Admin",

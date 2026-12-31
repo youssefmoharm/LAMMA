@@ -10,10 +10,11 @@ type Props = {
   link: string;
   title: string;
   className?: string;
+  onDark?: boolean;
 };
 
 /** Opens the device's own share sheet, or copies the link where there is none. */
-export function ShareButton({ link, title, className }: Props) {
+export function ShareButton({ link, title, className, onDark = false }: Props) {
   const t = useTranslations("share");
   const { notify } = useLibrary();
 
@@ -32,7 +33,7 @@ export function ShareButton({ link, title, className }: Props) {
   }
 
   return (
-    <button type="button" onClick={share} aria-label={t("label", { name: title })} className={buttonStyles("secondary", className)}>
+    <button type="button" onClick={share} aria-label={t("label", { name: title })} className={buttonStyles(onDark ? "outlineOnDark" : "secondary", className)}>
       <Share2 className="size-4" aria-hidden="true" />
       {t("share")}
     </button>

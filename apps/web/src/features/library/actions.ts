@@ -3,7 +3,7 @@
 import { collectionNameSchema } from "@lamma/core/validation";
 import { z } from "zod";
 import type { FormState } from "@/lib/action-state";
-import { attempt, runAs, type Db } from "@/lib/database";
+import { attempt, callFunction, runAs, type Db } from "@/lib/database";
 import { failed, formAction, invalid, text, wrong } from "@/lib/form";
 import { getUserId } from "@/lib/session";
 
@@ -78,6 +78,22 @@ export async function getCollectionChoices(productId: string): Promise<Collectio
       .orderBy("collection.updated_at", "desc")
       .execute();
     return rows.map(({ id, name, product_id: filed }) => ({ id, name, included: filed !== null }));
+  });
+}
+
+export type SavedChoices = { items: { id: string; title: string; photo: string | null; included: boolean }[]; hasMore: boolean };
+const choicesShown = 60;
+
+/** The latest saved products, and which of them this collection holds. */
+export async function getSavedChoices(collectionId: string): Promise<SavedChoices | null> {
+  return own("Saved products not read", [collectionId], async (db, userId) => {
+    const saved = await callFunction(db, "my_saved", { p_limit: choicesShown + 1 });
+    const filed = await db.selectFrom("collection_products").select("product_id").where("collection_id", "=", collectionId).where("user_id", "=", userId).execute();
+    const inside = new Set(filed.map((row) => row.product_id));
+    return {
+      items: saved.slice(0, choicesShown).map(({ id, title, photo }) => ({ id: id!, title: title ?? "", photo, included: inside.has(id!) })),
+      hasMore: saved.length > choicesShown,
+    };
   });
 }
 

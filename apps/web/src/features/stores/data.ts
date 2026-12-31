@@ -2,6 +2,7 @@ import "server-only";
 import type { Locale } from "@lamma/core/locales";
 import { canonicalUrl } from "@lamma/core/urls";
 import { unstable_cache } from "next/cache";
+import { cache } from "react";
 import { findCatalogue, readCatalogue, type StoreProduct } from "@/lib/stores/catalogue";
 import { FetchFailure } from "@/lib/links/safe-fetch";
 import { asViewer, call, getUserId } from "@/lib/session";
@@ -97,8 +98,8 @@ const maxStores = 12;
 
 export type Shelves = { items: StoreItem[]; hasMore: boolean; none: Store[]; failed: Store[] };
 
-/** Products from these stores, one from each in turn, so that a big catalogue does not bury a small one. */
-export async function getShelves(stores: Store[], shopFor: ShopFor, locale: Locale, count: number): Promise<Shelves> {
+/** Products from these stores, one from each in turn, so that a big catalogue does not bury a small one. Read once per request for the same list of stores. */
+export const getShelves = cache(async (stores: Store[], shopFor: ShopFor, locale: Locale, count: number): Promise<Shelves> => {
   const asked = stores.slice(0, maxStores);
   // Stores without a catalogue leave their share of the page to the others.
   const hosts = await Promise.all(asked.map(getStoreHost));
@@ -121,4 +122,4 @@ export async function getShelves(stores: Store[], shopFor: ShopFor, locale: Loca
     none: shelves.filter((shelf) => shelf.state === "none").map((shelf) => shelf.store),
     failed: shelves.filter((shelf) => shelf.state === "failed").map((shelf) => shelf.store),
   };
-}
+});

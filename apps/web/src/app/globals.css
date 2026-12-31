@@ -39,6 +39,7 @@
 }
 
 :root {
+  --page-edge: clamp(1.25rem, 4vw, 3rem);
   --color-bg: var(--ivory);
   --color-surface-base: #fffefb;
   --color-surface-quiet: color-mix(in srgb, var(--sage) 45%, var(--ivory));
@@ -119,7 +120,12 @@
   width: 100%;
   max-width: 84rem;
   margin-inline: auto;
-  padding-inline: clamp(1.25rem, 4vw, 3rem);
+  padding-inline: var(--page-edge);
+}
+
+/* From one edge of the screen to the other, inside a page that is no wider. */
+@utility bleed {
+  margin-inline: calc(-1 * var(--page-edge));
 }
 
 /* The star is LAMMA's one gesture: it lights when something becomes yours. */

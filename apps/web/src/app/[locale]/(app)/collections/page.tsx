@@ -21,7 +21,7 @@ export default async function CollectionsPage() {
       </PageHeader>
       <LibraryTabs />
       {collections.length ? (
-        <ul className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="grid gap-x-6 gap-y-12 md:grid-cols-2 lg:gap-x-10 lg:gap-y-16">
           {collections.map((collection) => <li key={collection.id} className="min-w-0"><CollectionCard collection={collection} /></li>)}
         </ul>
       ) : (
