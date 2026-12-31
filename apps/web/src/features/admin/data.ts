@@ -1,6 +1,7 @@
 import "server-only";
 import type { Locale } from "@lamma/core/locales";
 import type { AppRole, RecordStatus } from "@lamma/database/types";
+import { sql } from "kysely";
 import { jsonArrayFrom } from "kysely/helpers/postgres";
 import { notFound } from "next/navigation";
 import { cache } from "react";
@@ -33,6 +34,8 @@ export const getOverview = async () => (await call("admin_overview", {})) as Ove
 
 type ListQuery = { q?: string; status?: string };
 const isStatus = (value: string | undefined): value is RecordStatus => statuses.includes(value as RecordStatus);
+/** The same matching as shoppers get, so that spelling differences in Arabic do not hide a row. */
+const matches = (column: string, query: string) => sql<boolean>`${sql.ref(column)} like all (private.search_patterns(${query}))`;
 /** Escapes what LIKE would read as a wildcard. */
 const like = (value: string) => `%${value.replace(/[\\%_]/g, "\\$&")}%`;
 
@@ -40,10 +43,10 @@ export function getAdminBrands({ q, status }: ListQuery) {
   return asViewer((db) => {
     let query = db
       .selectFrom("brands")
-      .select(["id", "slug", "name", "name_ar", "website_domain", "status", "listing"])
+      .select(["id", "slug", "name", "name_ar", "website_domain", "status", "listing", "verification", "auto_listed_at"])
       .orderBy("updated_at", "desc")
       .limit(rowLimit);
-    if (q) query = query.where("search_text", "ilike", like(q.toLowerCase()));
+    if (q) query = query.where(matches("search_text", q));
     if (isStatus(status)) query = query.where("status", "=", status);
     return query.execute();
   });
@@ -60,7 +63,7 @@ export function getAdminProducts({ q, status }: ListQuery) {
       ])
       .orderBy("product.updated_at", "desc")
       .limit(rowLimit);
-    if (q) query = query.where((eb) => eb.or([eb("product.title", "ilike", like(q)), eb("product.canonical_url", "ilike", like(q))]));
+    if (q) query = query.where((eb) => eb.or([matches("product.search_text", q), eb("product.canonical_url", "ilike", like(q))]));
     if (isStatus(status)) query = query.where("product.status", "=", status);
     if (status === "stale") {
       query = query

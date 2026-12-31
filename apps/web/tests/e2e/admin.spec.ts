@@ -73,6 +73,17 @@ test("add a brand and a product, publish them, then archive them", async ({ page
   await expect(page.getByRole("heading", { name: "This page isn't here" })).toBeVisible();
 });
 
+test("staff find a brand however its Arabic name is spelled", async ({ page }) => {
+  const id = crypto.randomUUID().slice(0, 8);
+  await page.goto("/en/admin/brands/new");
+  await page.getByLabel("Name", { exact: true }).fill(`أزياء القاهرة ${id}`);
+  await page.getByLabel("Address").fill(`cairo-${id}`);
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page).toHaveURL(/saved=1/);
+  await page.goto(`/en/admin/brands?q=${encodeURIComponent(`ازياء القاهره ${id}`)}`);
+  await expect(page.getByRole("row").filter({ hasText: id })).toHaveCount(1);
+});
+
 test("the last administrator cannot be removed", async ({ page }) => {
   await page.goto("/en/admin/staff");
   await page.getByRole("button", { name: "Remove Administrator from admin@lamma.test" }).click();
