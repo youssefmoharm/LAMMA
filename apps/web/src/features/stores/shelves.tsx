@@ -5,13 +5,21 @@ import { ShowMore } from "@/components/show-more";
 import { grid } from "@/features/products/product-grid";
 import { Link } from "@/i18n/navigation";
 import type { Query } from "@/lib/query";
-import { getShelves, type ShopFor, type Store } from "./data";
+import { getShelves, wishFor, type ShopFor, type Store, type StoreItem } from "./data";
 import { StoreCard } from "./store-card";
 
 /** The address keeps how many of these are shown under its own name, apart from any other list on the page. */
 export const shelfCount = "s";
 
-function Sites({ stores, text }: { stores: Store[]; text: string }) {
+export function StoreGrid({ items }: { items: StoreItem[] }) {
+  return (
+    <ul className={grid}>
+      {items.map((item, index) => <li key={`${item.store.id} ${item.id}`} className="min-w-0"><StoreCard item={item} eager={index < 4} /></li>)}
+    </ul>
+  );
+}
+
+export function Sites({ stores, text }: { stores: Store[]; text: string }) {
   if (!stores.length) return null;
   return (
     <div className="mt-10 border-t border-line pt-5">
@@ -33,14 +41,12 @@ function Sites({ stores, text }: { stores: Store[]; text: string }) {
 /** Products read from these brands' own stores. Slow stores are waited for here, so wrap it in Suspense. */
 export async function Shelves({ stores, shopFor, count, query = {} }: { stores: Store[]; shopFor: ShopFor; count: number; query?: Query }) {
   const [locale, t] = await Promise.all([getLocale() as Promise<Locale>, getTranslations("stores")]);
-  const { items, hasMore, none, failed } = await getShelves(stores, shopFor, locale, count);
+  const { items, hasMore, none, failed } = await getShelves(stores, wishFor(shopFor), locale, count);
   const open = none.length + failed.length < stores.length;
   return (
     <>
       {items.length > 0 ? (
-        <ul className={grid}>
-          {items.map((item, index) => <li key={item.id} className="min-w-0"><StoreCard item={item} eager={index < 4} /></li>)}
-        </ul>
+        <StoreGrid items={items} />
       ) : open && <p className="border-t border-line py-8 text-text-muted">{t(shopFor === "all" ? "nothing" : shopFor === "men" ? "nothingMen" : "nothingWomen")}</p>}
       <ShowMore name={shelfCount} query={query} shown={count} hasMore={hasMore && items.length > 0} />
       <Sites stores={failed} text={t("failed")} />

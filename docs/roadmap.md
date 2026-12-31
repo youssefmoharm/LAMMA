@@ -24,7 +24,8 @@ Home, Saved, Collections and Add Product exist as pages that say plainly what is
 - [x] Product details, outbound link, activity events
 - [x] Save, and collections: create, rename, delete, add, remove
 - [x] Admin: brands, products, categories, featured items, roles
-- [ ] First real Egyptian brands, entered and checked by an administrator. Needs a hosted project and the founder's choice of brands
+- [x] Admin review: brands to verify, products that may be the same, old prices
+- [ ] First real Egyptian brands. Shoppers add them, and staff verify them in the review
 
 Moved, because each needs something Phase 2 does not have:
 
@@ -70,6 +71,7 @@ Moved to later phases:
 ## Phase 5: Data and discovery
 
 - [x] Live products from followed brands on Shopify, men's or women's, opening on the brand's own site
+- [x] Live products from public brands in Discover, with search, categories and filters
 - [ ] Zara, LC Waikiki and other brands without a public catalogue: needs their permission or a partner feed
 - [ ] Count visits to stores from these live products
 - [ ] Opening a brand's own app instead of its site

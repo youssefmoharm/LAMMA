@@ -48,6 +48,8 @@ export type BrandSummary = {
 export type Page<T> = { items: T[]; hasMore: boolean };
 
 const staleAfterDays = 14;
+/** Prices checked before this moment are no longer presented as today's. */
+export const staleBefore = (): Date => new Date(Date.now() - staleAfterDays * 86_400_000);
 
 const localName = (row: { name: string | null; name_ar: string | null }, locale: Locale): string =>
   (locale === "ar" && row.name_ar) || (row.name ?? "");
@@ -70,7 +72,7 @@ export function toPrice(row: Pick<ProductCard, "price" | "original_price" | "cur
     currency: row.currency_code,
     checkedAt: row.last_verified_at,
     personal,
-    stale: Date.now() - row.last_verified_at.getTime() > staleAfterDays * 86_400_000,
+    stale: row.last_verified_at < staleBefore(),
   };
 }
 

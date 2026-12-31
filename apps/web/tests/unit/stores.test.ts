@@ -33,14 +33,14 @@ describe("a store's catalogue", () => {
       url: new URL("https://shop.example"), type: "application/json",
       body: Buffer.from(JSON.stringify({ result: { structuredContent: { products, pagination: { has_next_page: true, cursor: "next" } } } })),
     });
-    return readCatalogue("www.shop.example", "men", "ar", null);
+    return readCatalogue("www.shop.example", { query: "men" }, "ar", null);
   };
 
   it("reads the price in pounds, the discount and the photo", async () => {
     const { products: [product], next } = await read(item);
     expect(next).toBe("next");
     expect(product).toEqual({
-      id: item.id, title: "Men's tee", url: item.url, photo: "https://cdn.shopify.com/a.jpg?v=1", inStock: true, sides: ["men"],
+      id: item.id, title: "Men's tee", url: item.url, photo: "https://cdn.shopify.com/a.jpg?v=1", inStock: true, sides: ["men"], about: "Men's tee",
       price: { amount: 749, original: 999, currency: "EGP", from: false },
     });
   });
