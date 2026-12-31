@@ -30,10 +30,11 @@ async function leave(db: pg.Client, room: number, max: number, ...parts: string[
      on conflict (key) do update set count = excluded.count, resets_at = excluded.resets_at`, [key, max - room]);
 }
 
+/** The straw hat is left out, because it has no picture to answer with. Ids are random, so it can come first. */
 const publicPhoto = async (db: pg.Client, offset = 0): Promise<string> =>
   (await db.query(
     `select i.id from public.product_images i join public.products p on p.id = i.product_id
-     where p.status = 'published' order by i.id offset $1 limit 1`, [offset])).rows[0].id;
+     where p.status = 'published' and i.url not like '%/straw-hat.jpg' order by i.id offset $1 limit 1`, [offset])).rows[0].id;
 
 /** Follows a new invented store and opens Home, where its products are. Returns its address. */
 async function followStore(page: Page): Promise<string> {
