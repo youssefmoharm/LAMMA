@@ -68,6 +68,8 @@ The app logs in as `lamma_app`, which can reach only the `accounts` schema. For 
 
 **Discover, brands and products open without an account.** Anything personal asks the visitor to join and brings them back to the same page. The database is asked as `lamma_visitor`, so a page is public exactly when its brand and product are. What a shopper added for themselves, and brands only their followers see, answer 404 like something that does not exist, and Share gives the store's own link instead.
 
+**A collection is private until its owner makes a link.** The link is a row in `collection_shares` with a random key, and `/shared/[key]` is the only way in. Stopping deletes the row, so an old link never works again, and deleting the collection or the account deletes it too. Everybody who holds the link sees the same page. One function, `private.collection_items`, decides what that is: products LAMMA shows to everybody, and, only if the owner says so, the ones they added by link. Those appear apart from the rest, marked as not checked, with the plain store link and without the owner's price, description or note. Private brands and anything staff took down never show, and the owner is told how many are left out. The page never names the owner. It is not indexed, its sharing picture only ever uses LAMMA's own photos, and the key must stay out of logs and visit counts.
+
 **Only the id in a product's address counts.** The words before it come from the public title, and the canonical link names the one real spelling. Personal products have no words, because the title is the shopper's own.
 
 **A missing page is decided before anything is sent.** A page behind a `loading.tsx` has already answered 200 when it finds nothing, so the layouts of `product/[id]` and `brand/[slug]` look first. They skip this when the app itself asks, or every link on screen would cost a query. Do not add a `loading.tsx` above them.
@@ -82,6 +84,7 @@ The app logs in as `lamma_app`, which can reach only the `accounts` schema. For 
 
 - Visits without an account wake the database, so crawlers use up some of Neon's free hours. Public pages are not cached yet.
 - The site map lists the newest 20,000 products.
+- A shared collection cannot be reported yet. Staff can take down what LAMMA lists, and rejecting a product somebody added removes it from every link, but a collection's name has no review.
 - Visitors are not counted, so staff see store visits by signed-in shoppers only.
 - Photos are fetched from the store when a cache does not have them. They are not stored, so a photo disappears when the store removes it. Account photos and brand logos come from the database and are not limited.
 - Pages that build their content in the browser often give no details. The shopper types them in.
