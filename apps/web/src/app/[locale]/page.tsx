@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { symbol } from "@lamma/core/brand";
 import { ButtonLink } from "@/components/button";
+import { LegalLinks } from "@/features/legal/legal-links";
 import { LocaleSwitch } from "@/components/locale-switch";
 import { BrandLockup } from "@/components/logo";
 import { Link } from "@/i18n/navigation";
@@ -69,6 +70,7 @@ export default async function WelcomePage({ params }: PageProps<"/[locale]">) {
 
       <footer className="page flex flex-wrap items-center justify-between gap-4 border-t border-line py-8">
         <BrandLockup />
+        <LegalLinks />
         <p className="text-text-muted">{tCommon("tagline")}</p>
       </footer>
     </>

@@ -66,6 +66,20 @@ The app logs in as `lamma_app`, which can reach only the `accounts` schema. For 
 
 **Men's or women's is what the store says.** The title decides, then the store's own tags and sections. A product that says neither appears under "Everything" only.
 
+**Leaving takes the person and leaves the catalogue.** Deleting an account is one transaction in the database, whichever way it starts. Foreign keys delete the library, profile, activity, links and sessions, and three triggers on `accounts.users` handle what is left, each with one job:
+
+| What | On deletion |
+| --- | --- |
+| Suggestions sent with a link | Deleted |
+| A page only they sent, that staff never touched | Deleted. It was never part of the catalogue |
+| Other products and all brands | Kept, without who added them, under the plain link instead of the pasted one |
+| A brand name only they typed, that nobody else follows | Replaced by the site's address |
+| Reports | The reason is kept. The words and the reporter are not |
+
+The password is asked for again. An account without one signs in with Google again, and has ten minutes. The last administrator cannot leave.
+
+**The privacy page describes the code.** Change `legal` in both message files, and the date on the page, with any change to what is stored, who can see it, where it is hosted, or how long backups last. It states Neon's six hours of history, so a longer history or a `pg_dump` copy kept somewhere needs a new sentence first.
+
 **Discover, brands and products open without an account.** Anything personal asks the visitor to join and brings them back to the same page. The database is asked as `lamma_visitor`, so a page is public exactly when its brand and product are. What a shopper added for themselves, and brands only their followers see, answer 404 like something that does not exist, and Share gives the store's own link instead.
 
 **A collection is private until its owner makes a link.** The link is a row in `collection_shares` with a random key, and `/shared/[key]` is the only way in. Stopping deletes the row, so an old link never works again, and deleting the collection or the account deletes it too. Everybody who holds the link sees the same page. One function, `private.collection_items`, decides what that is: products LAMMA shows to everybody, and, only if the owner says so, the ones they added by link. Those appear apart from the rest, marked as not checked, with the plain store link and without the owner's price, description or note. Private brands and anything staff took down never show, and the owner is told how many are left out. The page never names the owner. It is not indexed, its sharing picture only ever uses LAMMA's own photos, and the key must stay out of logs and visit counts.
@@ -91,7 +105,9 @@ The app logs in as `lamma_app`, which can reach only the `accounts` schema. For 
 - Lists stop at 240 items and ask the shopper to search or filter.
 - Google sign-in is tested against a stand-in for Google, not the real one, because that needs credentials. Its button stays hidden until they are set.
 - The content security policy blocks framing, plugins and base-tag changes. It does not yet restrict scripts, which needs per-request nonces and would stop public pages from being prerendered.
-- There is no self-service account deletion. It is required before the App Store release in Phase 4.
+- The legal pages name nobody until `apps/web/src/features/legal/operator.ts` is filled in.
+- Neither legal page has been read by a lawyer. Egypt's data protection law (151 of 2020) may also ask for a licence or a permit to store data abroad.
+- Downloading a copy of your data has no limit on tries. It needs a session and is one query.
 - Signing a device out from elsewhere, for example by changing the password, can take up to five minutes to reach it. Sessions are checked against the database that often.
 - Neon's free plan gives 100 compute hours a month, about 13 hours of activity a day at the smallest size. Past that, the database stops until the next month and nothing is deleted. It also allows 1 GB of data and 5 GB of traffic a month. It sleeps after five idle minutes, so the first visit after a quiet spell is slower.
 - Neon's free plan can go back only six hours. Take a separate copy with `pg_dump` before anything risky.

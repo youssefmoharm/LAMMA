@@ -38,10 +38,11 @@ export const viewport: Viewport = { themeColor: "#F7F5EF", viewportFit: "cover" 
 
 export default async function LocaleLayout({ children, params }: Props) {
   const locale = await fixLocale(params);
-  // Staff text is sent to staff pages only, and emails are written on the server.
+  // Staff text is sent to staff pages only. Emails and the legal pages are written on the server.
   const messages: Partial<Awaited<ReturnType<typeof getMessages>>> = { ...(await getMessages()) };
   delete messages.admin;
   delete messages.emails;
+  delete messages.legal;
   return (
     <html
       lang={locale}
