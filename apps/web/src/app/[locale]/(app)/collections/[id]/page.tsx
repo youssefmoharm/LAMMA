@@ -8,8 +8,9 @@ import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
 import { ShowMore } from "@/components/show-more";
 import { getCollections, getSaved } from "@/features/catalogue";
+import { AddFromSaved } from "@/features/library/add-from-saved";
 import { CollectionControls, UnfileButton } from "@/features/library/collection-controls";
-import { ProductGrid } from "@/features/products/product-grid";
+import { MoodBoard } from "@/features/library/mood-board";
 import { getCollectionSharing } from "@/features/sharing/data";
 import { ShareCollectionButton } from "@/features/sharing/share-collection";
 import { readCount, type RawQuery } from "@/lib/query";
@@ -36,15 +37,16 @@ export default async function CollectionPage({ params, searchParams }: Props) {
     <div className="page">
       <PageHeader title={collection.name} intro={sharing?.key ? t("countShared", { count: size }) : size}>
         <div className="flex flex-wrap gap-3">
+          {collection.count > 0 && <AddFromSaved collectionId={id} />}
           {sharing && <ShareCollectionButton collection={{ id, name: collection.name }} sharing={sharing} />}
           <CollectionControls id={id} name={collection.name} />
         </div>
       </PageHeader>
       {products.items.length ? (
-        <ProductGrid products={products.items} first action={(product) => <UnfileButton collectionId={id} product={{ id: product.id, title: product.title }} />} />
+        <MoodBoard products={products.items} action={(product) => <UnfileButton collectionId={id} product={{ id: product.id, title: product.title }} />} />
       ) : (
         <EmptyState title={t("emptyCollectionTitle")} text={t("emptyCollectionText")}>
-          <ButtonLink href="/saved">{t("fromSaved")}</ButtonLink>
+          <AddFromSaved collectionId={id} />
           <ButtonLink href="/discover" variant="secondary">{t("fromDiscover")}</ButtonLink>
         </EmptyState>
       )}

@@ -24,7 +24,7 @@ test("sign up, choose interests and brands, and find them again after signing ba
   await page.getByRole("button", { name: "Finish" }).click();
 
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Hello, ");
-  await expect(page.getByRole("main")).toContainText("Picked from the brands you follow");
+  await expect(page.getByRole("heading", { name: "Picked for you" })).toBeVisible();
 
   await page.getByRole("link", { name: "Account and settings" }).click();
   await expect(page.getByRole("main")).toContainText("Streetwear");

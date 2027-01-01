@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Star } from "@/components/star";
-import { unsaveProduct } from "@/features/library/actions";
+import { saveProduct, unsaveProduct } from "@/features/library/actions";
 import { useLibrary } from "@/features/library/library-provider";
 import { useMark } from "@/features/library/use-mark";
 import { saveFromStore } from "./actions";
@@ -17,12 +17,19 @@ export function StoreSaveButton({ brandId, storeId, title, savedId }: Props) {
   const { on, pending, set } = useMark(storeId, savedId !== null);
   const [known, setKnown] = useState(savedId);
 
+  /** LAMMA's record outlives the save, so this does not ask the store again. */
+  async function restore(id: string, collectionIds: string[]) {
+    const stored = await set(true, () => saveProduct(id, collectionIds), Boolean);
+    notify(t(stored ? "library.restored" : "library.failed"));
+  }
+
   async function toggle() {
     if (invite) return invite();
     if (pending) return;
     if (on && known) {
       const collections = await set(false, () => unsaveProduct(known), (result) => result !== null);
-      return notify(collections ? t("library.unsaved", { count: collections.length }) : t("library.failed"));
+      if (!collections) return notify(t("library.failed"));
+      return notify(t("library.unsaved", { count: collections.length }), { label: t("library.undo"), run: () => void restore(known, collections) });
     }
     let limited = false;
     const saved = await set(true, async () => {

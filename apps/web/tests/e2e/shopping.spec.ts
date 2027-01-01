@@ -36,6 +36,30 @@ test("save, undo, and find it in Saved", async ({ page }) => {
   await expect(cards(page)).toHaveCount(1);
 });
 
+test("Saved can be put in order of price", async ({ page }) => {
+  await registerAndSkip(page);
+  for (const title of ["Sample linen midi dress", "Sample silk scarf"]) {
+    // The star lights before the answer arrives, and leaving early can cancel the request.
+    const stored = page.waitForResponse((response) => response.request().method() === "POST");
+    await save(page, title).click();
+    await stored;
+  }
+  await page.goto("/en/saved?sort=price_asc");
+  await expect(cards(page)).toHaveCount(2);
+  await expect(cards(page).first()).toContainText("Sample silk scarf");
+  await page.getByRole("combobox", { name: "Sort by" }).selectOption({ label: "Price: high to low" });
+  await expect(cards(page).first()).toContainText("Sample linen midi dress");
+});
+
+test("a brand's page narrows to one of its categories", async ({ page }) => {
+  await page.goto("/en/brand/sample-atelier");
+  await expect(cards(page)).toHaveCount(4);
+  await page.getByRole("link", { name: "Bags", exact: true }).click();
+  await expect(page).toHaveURL(/category=bags/);
+  await expect(cards(page)).toHaveCount(1);
+  await expect(cards(page)).toContainText("Sample leather tote");
+});
+
 test("a failed save is undone and reported", async ({ page }) => {
   await registerAndSkip(page);
   await page.route("**/en/home", (route) => (route.request().method() === "POST" ? route.abort() : route.continue()));
@@ -75,6 +99,16 @@ test("a collection from first idea to deletion", async ({ page }) => {
   await expect(cards(page)).toHaveCount(1);
   await page.getByRole("button", { name: "Remove Sample court sneaker from this collection" }).click();
   await expect(page.getByRole("heading", { name: "Ready for its first find" })).toBeVisible();
+
+  // Filled again from Saved, in place.
+  await page.getByRole("button", { name: "Add from Saved" }).click();
+  const choice = dialog.getByRole("checkbox", { name: "Sample court sneaker" });
+  const filed = page.waitForResponse((response) => response.request().method() === "POST" && response.request().postData()!.includes("true"));
+  await choice.click();
+  await expect(choice).toBeChecked();
+  await filed;
+  await dialog.getByRole("button", { name: "Done" }).click();
+  await expect(cards(page)).toHaveCount(1);
 
   await page.getByRole("button", { name: "Delete" }).click();
   await dialog.getByRole("button", { name: "Delete" }).click();

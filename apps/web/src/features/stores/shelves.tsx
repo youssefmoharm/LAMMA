@@ -1,11 +1,13 @@
 import type { Locale } from "@lamma/core/locales";
 import { ArrowUpRight } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
+import { FilterTabs } from "@/components/filter-tabs";
 import { ShowMore } from "@/components/show-more";
-import { grid } from "@/features/products/product-grid";
-import { Link } from "@/i18n/navigation";
+import { heroPhotos } from "@/features/products/hero-photos";
+import { CoverList } from "@/features/products/spread-list";
 import type { Query } from "@/lib/query";
 import { getShelves, type ShopFor, type Store } from "./data";
+import { HeroPhotos } from "@/features/brands/brand-hero";
 import { StoreCard } from "./store-card";
 
 /** The address keeps how many of these are shown under its own name, apart from any other list on the page. */
@@ -38,9 +40,7 @@ export async function Shelves({ stores, shopFor, count, query = {} }: { stores: 
   return (
     <>
       {items.length > 0 ? (
-        <ul className={grid}>
-          {items.map((item, index) => <li key={item.id} className="min-w-0"><StoreCard item={item} eager={index < 4} /></li>)}
-        </ul>
+        <CoverList items={items} card={(item, size, eager) => <StoreCard item={item} size={size} eager={eager} />} />
       ) : open && <p className="border-t border-line py-8 text-text-muted">{t(shopFor === "all" ? "nothing" : shopFor === "men" ? "nothingMen" : "nothingWomen")}</p>}
       <ShowMore name={shelfCount} query={query} shown={count} hasMore={hasMore && items.length > 0} />
       <Sites stores={failed} text={t("failed")} />
@@ -49,25 +49,22 @@ export async function Shelves({ stores, shopFor, count, query = {} }: { stores: 
   );
 }
 
+/** Two of the store's photos for the top of its brand's page. Ask for the same shelves as the list below, and they are read once. */
+export async function StorePhotos({ stores, shopFor, count }: { stores: Store[]; shopFor: ShopFor; count: number }) {
+  const { items } = await getShelves(stores, shopFor, (await getLocale()) as Locale, count);
+  return <HeroPhotos photos={heroPhotos(items)} />;
+}
+
 /** Narrows the list to one brand, and is how to reach more than a few of each. */
 export async function StoreFilter({ stores, chosen }: { stores: Store[]; chosen: string | null }) {
   const t = await getTranslations("stores");
   if (stores.length < 2) return null;
-  const choices = [{ id: null, name: t("allBrands") }, ...stores];
   return (
-    <nav aria-label={t("filter")} className="mb-6 flex gap-x-6 overflow-x-auto border-b border-line">
-      {choices.map(({ id, name }) => (
-        <Link
-          key={id ?? "all"}
-          href={{ pathname: "/home", query: id ? { brand: id } : {} }}
-          scroll={false}
-          prefetch={false}
-          aria-current={chosen === id ? "true" : undefined}
-          className={`inline-flex min-h-11 shrink-0 items-center border-b-2 font-semibold ${chosen === id ? "border-brand text-brand" : "border-transparent text-text-muted hover:text-text"}`}
-        >
-          <bdi>{name}</bdi>
-        </Link>
-      ))}
-    </nav>
+    <FilterTabs
+      label={t("filter")}
+      tabs={[{ id: null, name: t("allBrands") }, ...stores].map(({ id, name }) => ({
+        key: id ?? "all", label: name, href: { pathname: "/home", query: id ? { brand: id } : {} }, current: chosen === id,
+      }))}
+    />
   );
 }

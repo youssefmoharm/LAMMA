@@ -1,6 +1,6 @@
 "use client";
 
-import { Plus } from "lucide-react";
+import { Plus, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useActionState, useState } from "react";
 import { Button } from "@/components/button";
@@ -120,9 +120,10 @@ export function UnfileButton({ collectionId, product }: { collectionId: string; 
       aria-label={t("collections.unfileLabel", { product: product.title })}
       aria-disabled={pending}
       onClick={() => change(false)}
-      className="-ms-1 inline-flex min-h-11 items-center rounded-md px-1 text-start text-sm font-semibold text-text-muted hover:text-text hover:underline hover:underline-offset-4"
+      title={t("collections.unfile")}
+      className="grid size-11 place-items-center rounded-md bg-background text-text-muted transition-colors hover:bg-surface-muted hover:text-text aria-disabled:opacity-55"
     >
-      {t("collections.unfile")}
+      <X className="size-5" aria-hidden="true" />
     </button>
   );
 }

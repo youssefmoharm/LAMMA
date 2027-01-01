@@ -1,4 +1,4 @@
-select plan(70);
+select plan(72);
 
 -- Start from an empty catalogue and no staff, so that sample data cannot affect a result.
 delete from products; delete from brands; delete from merchants; delete from user_roles;
@@ -75,6 +75,8 @@ select is((select array_agg(slug) from my_brands()), array['delta'], 'my brands 
 select is((select count(*) from my_saved('شنطه'))::int, 1, 'saved products can be searched');
 select is((select count(*) from my_saved(p_brand => '10000000-0000-0000-0000-000000000002'))::int, 1, 'and filtered by brand');
 select is((select array_agg(distinct kind) from my_saved_facets()), array['brand','category'], 'filters offer what is there');
+select is((select array_agg(price) from my_saved(p_sort => 'price_asc')), array[900, 1500]::numeric[], 'saved products can be put cheapest first');
+select is((select array_agg(price) from my_saved(p_sort => 'price_desc')), array[1500, 900]::numeric[], 'or dearest first');
 insert into collections (id, user_id, name) values ('40000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-00000000000a', 'Summer');
 insert into collection_products (collection_id, user_id, product_id) values
   ('40000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-00000000000a', '30000000-0000-0000-0000-000000000003');

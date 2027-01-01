@@ -1,26 +1,26 @@
-import { ArrowUpRight, BadgeCheck } from "lucide-react";
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { FilterTabs } from "@/components/filter-tabs";
 import { JsonLd } from "@/components/json-ld";
 import { Notice } from "@/components/notice";
 import { SectionHeading } from "@/components/section-heading";
 import { ShowMore } from "@/components/show-more";
-import { BrandLogo } from "@/features/brands/brand-logo";
-import { FollowButton } from "@/features/brands/follow-button";
+import { BrandHero, HeroPhotos, HeroPhotosSkeleton } from "@/features/brands/brand-hero";
 import { loadBrand } from "@/features/brands/load";
-import { searchProducts } from "@/features/catalogue";
+import { getBrandCategories, searchProducts } from "@/features/catalogue";
+import { heroPhotos } from "@/features/products/hero-photos";
+import { ProductCard } from "@/features/products/product-card";
 import { CardsSkeleton, ProductGrid } from "@/features/products/product-grid";
-import { getShopFor, type Store } from "@/features/stores/data";
-import { shelfCount, Shelves } from "@/features/stores/shelves";
-import { ShopForSwitch } from "@/features/stores/shop-for-switch";
+import { SpreadList } from "@/features/products/spread-list";
 import { ReportButton } from "@/features/reports/report-button";
-import { ShareButton } from "@/features/share/share-button";
-import { Link } from "@/i18n/navigation";
+import { getShopFor, type Store } from "@/features/stores/data";
+import { shelfCount, Shelves, StorePhotos } from "@/features/stores/shelves";
+import { ShopForSwitch } from "@/features/stores/shop-for-switch";
 import { env } from "@/lib/env";
 import { describePublicPage, summarize } from "@/lib/public-page";
-import { readCount, type RawQuery } from "@/lib/query";
+import { readCount, readQuery, type RawQuery } from "@/lib/query";
 import { getUserId } from "@/lib/session";
 
 export const maxDuration = 30;
@@ -47,20 +47,23 @@ export default async function BrandPage({ params, searchParams }: Props) {
   const brand = await loadBrand(slug);
   if (!brand) notFound();
   const count = readCount(raw);
-  const [arrivals, products, shopFor, userId] = await Promise.all([
+  const query = readQuery(raw, ["category"]);
+  const [arrivals, products, sections, shopFor, userId] = await Promise.all([
     searchProducts(locale, { p_brand: slug, p_new_only: true, p_sort: "newest" }, 4),
-    searchProducts(locale, { p_brand: slug, p_sort: "newest" }, count),
+    searchProducts(locale, { p_brand: slug, p_category: query.category, p_sort: "newest" }, count),
+    getBrandCategories(locale, brand.id),
     getShopFor(),
     getUserId(),
   ]);
   // Without products of LAMMA's own, the brand's store shows what it has now.
-  const store: Store | null = !products.items.length && brand.websiteUrl
-    ? { id: brand.id, slug, name: brand.name, websiteUrl: brand.websiteUrl } : null;
+  const stores: Store[] = !query.category && !products.items.length && brand.websiteUrl
+    ? [{ id: brand.id, slug, name: brand.name, websiteUrl: brand.websiteUrl }] : [];
+  const shelf = { stores, shopFor, count: readCount(raw, shelfCount) };
   // A single new item is already marked in the list below.
-  const showArrivals = arrivals.items.length > 1;
+  const showArrivals = !query.category && arrivals.items.length > 1;
 
   return (
-    <div className="page">
+    <>
       {brand.isPublic && (
         <JsonLd
           data={{
@@ -73,72 +76,48 @@ export default async function BrandPage({ params, searchParams }: Props) {
           }}
         />
       )}
-      {raw.from === "added" && brand.isFollowed && <div className="pt-6"><Notice tone="success">{t("added")}</Notice></div>}
-      <header className="grid gap-6 pt-10 pb-12 sm:pt-16 md:grid-cols-[auto_1fr_auto] md:gap-10">
-        <BrandLogo brand={brand} className="size-24 text-4xl md:size-32 md:text-5xl" />
-        <div className="min-w-0 max-w-2xl">
-          <h1 className="display text-display [overflow-wrap:anywhere]"><bdi>{brand.name}</bdi></h1>
-          <p className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 text-text-muted">
-            {brand.isEgyptian && <span>{t("egyptian")}</span>}
-            {brand.isVerified ? (
-              <span className="inline-flex items-center gap-1.5"><BadgeCheck className="size-4 text-success" aria-hidden="true" />{t("verified")}</span>
-            ) : (
-              <span>{t("unverified")}</span>
-            )}
-            {brand.websiteUrl && (
-              <a
-                href={brand.websiteUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={t("website", { brand: brand.name })}
-                className="inline-flex min-h-11 items-center gap-0.5 underline decoration-line decoration-2 underline-offset-4 hover:text-text"
-              >
-                <bdi dir="ltr">{new URL(brand.websiteUrl).hostname.replace(/^www\./, "")}</bdi>
-                <ArrowUpRight className="size-4 rtl:-scale-x-100" aria-hidden="true" />
-              </a>
-            )}
-          </p>
-          {brand.description && (
-            <p lang={brand.description.lang} dir="auto" className="mt-4 text-lg whitespace-pre-line">{brand.description.text}</p>
-          )}
-          {brand.categories.length > 0 && (
-            <ul aria-label={t("categories")} className="mt-4 flex flex-wrap gap-x-5">
-              {brand.categories.map((category) => (
-                <li key={category.id}>
-                  <Link href={{ pathname: "/discover", query: { category: category.slug } }} className="inline-flex min-h-11 items-center font-semibold text-brand hover:underline hover:underline-offset-4">
-                    {category.name}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-        <div className="flex flex-wrap items-start gap-3 md:flex-col md:items-stretch md:pt-3">
-          <FollowButton brand={brand} />
-          {brand.isPublic && <ShareButton link={`/${locale}/brand/${slug}`} title={brand.name} />}
-        </div>
-      </header>
-      {showArrivals && (
-        <section className="mb-16">
-          <SectionHeading title={t("arrivals")} />
-          <ProductGrid products={arrivals.items} first />
-        </section>
-      )}
-      <section>
-        <div className="flex flex-wrap items-start justify-between gap-x-6">
-          <SectionHeading title={t("products")} />
-          {store && userId && <div className="mb-5"><ShopForSwitch value={shopFor} /></div>}
-        </div>
-        {store ? (
-          <Suspense key={shopFor} fallback={<CardsSkeleton />}><Shelves stores={[store]} shopFor={shopFor} count={readCount(raw, shelfCount)} /></Suspense>
-        ) : products.items.length ? (
-          <ProductGrid products={products.items} first={!showArrivals} />
+      {raw.from === "added" && brand.isFollowed && <div className="page py-6"><Notice tone="success">{t("added")}</Notice></div>}
+      <BrandHero brand={brand} categories={sections.length > 1 ? [] : brand.categories}>
+        {stores.length > 0 ? (
+          <Suspense key={shopFor} fallback={<HeroPhotosSkeleton />}><StorePhotos {...shelf} /></Suspense>
         ) : (
-          <p className="border-t border-line py-8 text-text-muted">{t("noProducts")}</p>
+          <HeroPhotos photos={heroPhotos(products.items)} />
         )}
-        <ShowMore query={{}} shown={count} hasMore={products.hasMore} />
-      </section>
-      <div className="mt-14"><ReportButton kind="brand" id={brand.id} /></div>
-    </div>
+      </BrandHero>
+      <div className="page pt-12 lg:pt-16">
+        {showArrivals && (
+          <section className="mb-16 lg:mb-20">
+            <SectionHeading title={t("arrivals")} />
+            <ProductGrid products={arrivals.items} first />
+          </section>
+        )}
+        <section>
+          <div className="flex flex-wrap items-start justify-between gap-x-6">
+            <SectionHeading title={t("products")} />
+            {stores.length > 0 && userId && <div className="mb-5"><ShopForSwitch value={shopFor} /></div>}
+          </div>
+          {sections.length > 1 && (
+            <FilterTabs
+              label={t("categories")}
+              tabs={[
+                { key: "all", label: t("allCategories"), href: `/brand/${slug}`, current: !query.category },
+                ...sections.map((section) => ({
+                  key: section.id, label: section.name, href: { pathname: `/brand/${slug}`, query: { category: section.slug } }, current: query.category === section.slug,
+                })),
+              ]}
+            />
+          )}
+          {stores.length > 0 ? (
+            <Suspense key={shopFor} fallback={<CardsSkeleton />}><Shelves {...shelf} /></Suspense>
+          ) : products.items.length ? (
+            <SpreadList items={products.items} first={!showArrivals} card={(product, size, eager) => <ProductCard product={product} size={size} eager={eager} />} />
+          ) : (
+            <p className="border-t border-line py-8 text-text-muted">{t(query.category ? "noneInCategory" : "noProducts")}</p>
+          )}
+          <ShowMore query={query} shown={count} hasMore={products.hasMore} />
+        </section>
+        <div className="mt-14"><ReportButton kind="brand" id={brand.id} /></div>
+      </div>
+    </>
   );
 }

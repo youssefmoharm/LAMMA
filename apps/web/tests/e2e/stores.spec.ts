@@ -60,6 +60,9 @@ test("a store's product is saved with its price, and stays marked", async ({ pag
   await expect(save).toHaveAttribute("aria-pressed", "true");
   await save.click();
   await expect(page.getByText("Removed from Saved")).toBeVisible();
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(page.getByText("Put back where it was")).toBeVisible();
+  await expect(save).toHaveAttribute("aria-pressed", "true");
 });
 
 test("a brand without a catalogue still leads to its site", async ({ page }) => {

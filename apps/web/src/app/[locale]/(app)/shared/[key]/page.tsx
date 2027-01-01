@@ -5,7 +5,7 @@ import { ButtonLink } from "@/components/button";
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
 import { ShowMore } from "@/components/show-more";
-import { ProductGrid } from "@/features/products/product-grid";
+import { MoodBoard } from "@/features/library/mood-board";
 import { getSharedFinds, getSharedProducts, loadShared } from "@/features/sharing/data";
 import { FindGrid } from "@/features/sharing/find-grid";
 import { describePublicPage } from "@/lib/public-page";
@@ -52,7 +52,7 @@ export default async function SharedCollectionPage({ params, searchParams }: Pro
       {products.items.length > 0 && (
         <section>
           <h2 className="sr-only">{t("sharing.listed")}</h2>
-          <ProductGrid products={products.items} first />
+          <MoodBoard products={products.items} />
           <ShowMore query={{ f: String(shown.f) }} shown={shown.n} hasMore={products.hasMore} />
         </section>
       )}

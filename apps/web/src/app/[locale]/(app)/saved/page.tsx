@@ -43,7 +43,7 @@ export default async function SavedPage({ searchParams }: { searchParams: Promis
           placeholder={t("placeholder")}
           query={query}
           applied={applied}
-          sorts={[{ value: "newest", label: t("newest") }, { value: "oldest", label: t("oldest") }]}
+          sorts={[{ value: "newest", label: t("newest") }, { value: "oldest", label: t("oldest") }, ...(["price_asc", "price_desc"] as const).map((value) => ({ value, label: tFilters(value) }))]}
           filters={[
             { kind: "select", name: "brand", label: tFilters("brand"), all: tFilters("allBrands"), options: options.brands },
             { kind: "select", name: "category", label: tFilters("category"), all: tFilters("allCategories"), options: options.categories },

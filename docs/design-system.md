@@ -44,14 +44,19 @@ Geometry lives in `packages/core/src/brand.ts`, and `pnpm brand:build` exports S
 
 | Component | Notes |
 | --- | --- |
-| `Button`, `ButtonLink` | `primary`, `secondary`, `quiet`, `danger`, `onDark`. One primary action per view |
+| `Button`, `ButtonLink` | `primary`, `secondary`, `quiet`, `danger`, and `onDark` and `outlineOnDark` for forest. One primary action per view |
 | `SubmitButton` | Shows progress and blocks repeat submissions |
 | `TextField` | Label, hint, error and password reveal. Email, password and username stay left to right |
 | `Notice` | Outcome of an action. `danger` interrupts screen readers; the others wait |
 | `EmptyState`, `ErrorView`, `PageSkeleton` | Every list needs all three |
 | `Star` | `lit` or outline |
 | `BrandLogo`, `Avatar` | The real image, or a neutral stand-in. Never invent a logo for a real brand |
-| `ProductCard`, `ProductGrid` | 4:5 photo, brand, title, price, save. `lead` opens a grid with one double-size card |
+| `ProductCard`, `StoreCard` | 4:5 photo, brand, title, price, save. Both are a `CardFrame`, in four sizes: `cover`, `large`, `medium`, `small` |
+| `ProductGrid` | Even rows, for comparing: search results, Saved, new arrivals |
+| `SpreadList`, `CoverList` | Rows that change shape, for browsing: Home and brand pages. `CoverList` opens with a cover. The layouts are in `spreads.ts`, and never change the order |
+| `BrandHero`, `BrandFeature` | A brand is the one thing shown on a forest band: its own page's opening, and one a visit on Home |
+| `MoodBoard`, `CollectionCover` | A collection: photos pinned close together on sage. Neither needs an owner, so a shared page can use them |
+| `FilterTabs` | One choice out of a few, kept in the address |
 | `ProductImage` | Fills the frame with tall photos, shows square and wide ones whole, and has a neutral fallback |
 | `PriceTag` | Handles missing, reduced and old prices. Never format a price by hand |
 | `BrandGrid`, `CollectionCard` | Covers are made from real products |
