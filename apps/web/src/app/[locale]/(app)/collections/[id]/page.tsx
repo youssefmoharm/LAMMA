@@ -11,6 +11,8 @@ import { getCollections, getSaved } from "@/features/catalogue";
 import { AddFromSaved } from "@/features/library/add-from-saved";
 import { CollectionControls, UnfileButton } from "@/features/library/collection-controls";
 import { MoodBoard } from "@/features/library/mood-board";
+import { getCollectionSharing } from "@/features/sharing/data";
+import { ShareCollectionButton } from "@/features/sharing/share-collection";
 import { readCount, type RawQuery } from "@/lib/query";
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<RawQuery> };
@@ -29,12 +31,14 @@ export default async function CollectionPage({ params, searchParams }: Props) {
   const collection = await loadCollection(id);
   if (!collection) notFound();
   const count = readCount(raw);
-  const products = await getSaved(locale, { p_collection: id }, count);
+  const [products, sharing] = await Promise.all([getSaved(locale, { p_collection: id }, count), getCollectionSharing(id)]);
+  const size = t("count", { count: collection.count });
   return (
     <div className="page">
-      <PageHeader title={collection.name} intro={t("count", { count: collection.count })}>
+      <PageHeader title={collection.name} intro={sharing?.key ? t("countShared", { count: size }) : size}>
         <div className="flex flex-wrap gap-3">
           {collection.count > 0 && <AddFromSaved collectionId={id} />}
+          {sharing && <ShareCollectionButton collection={{ id, name: collection.name }} sharing={sharing} />}
           <CollectionControls id={id} name={collection.name} />
         </div>
       </PageHeader>

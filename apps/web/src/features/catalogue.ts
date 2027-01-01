@@ -49,7 +49,7 @@ export type Page<T> = { items: T[]; hasMore: boolean };
 
 const staleAfterDays = 14;
 
-const localName = (row: { name: string | null; name_ar: string | null }, locale: Locale): string =>
+export const localName = (row: { name: string | null; name_ar: string | null }, locale: Locale): string =>
   (locale === "ar" && row.name_ar) || (row.name ?? "");
 
 const toCategory = (row: { id: string; slug: string; name_en: string; name_ar: string }, locale: Locale): Category => ({
@@ -74,7 +74,7 @@ export function toPrice(row: Pick<ProductCard, "price" | "original_price" | "cur
   };
 }
 
-const toProduct = (row: ProductCard, locale: Locale): ProductSummary => ({
+export const toProduct = (row: ProductCard, locale: Locale): ProductSummary => ({
   id: row.id!,
   title: row.title ?? "",
   photo: row.photo,
@@ -101,7 +101,7 @@ const toBrand = (row: BrandCard, locale: Locale): BrandSummary => ({
 });
 
 /** Lists ask for one item more than they show, to know whether there is more. */
-function toPage<Row, Item>(rows: Row[], count: number, map: (row: Row) => Item): Page<Item> {
+export function toPage<Row, Item>(rows: Row[], count: number, map: (row: Row) => Item): Page<Item> {
   return { items: rows.slice(0, count).map(map), hasMore: rows.length > count };
 }
 

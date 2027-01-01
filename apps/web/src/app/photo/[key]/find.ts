@@ -1,8 +1,8 @@
 import "server-only";
-import { asViewer } from "@/lib/session";
+import { asViewer, call } from "@/lib/session";
 
 const uuid = "([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})";
-export const shopKey = new RegExp(`^(?:${uuid}|saved-${uuid}|found-${uuid}-(\\d{1,2}))$`);
+export const shopKey = new RegExp(`^(?:${uuid}|saved-${uuid}|found-${uuid}-(\\d{1,2})|shared-${uuid}-${uuid})$`);
 export const storedKey = new RegExp(`^(avatar|logo)-${uuid}$`);
 
 /** A shared cache would keep showing a picture to people who may not see its brand. */
@@ -30,7 +30,12 @@ export function findStored(kind: string, id: string): Promise<{ photo: Buffer; s
  * decides what this visitor may see, and an address is never taken from the
  * request, so this cannot be used to fetch anything else.
  */
-export function findAtShop([, image, saved, submission, index]: string[]): Promise<{ url: string; shared: boolean } | null> {
+export async function findAtShop([, image, saved, submission, index, share, product]: string[]): Promise<{ url: string; shared: boolean } | null> {
+  if (share) {
+    // Only for whoever holds the link, and only until its owner takes it back.
+    const url = await call("shared_photo", { p_key: share, p_product: product! });
+    return url ? { url, shared: false } : null;
+  }
   return asViewer(async (db) => {
     if (image) {
       const row = await db

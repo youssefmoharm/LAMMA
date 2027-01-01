@@ -4,6 +4,7 @@ import { Share2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { buttonStyles } from "@/components/button";
 import { useLibrary } from "@/features/library/library-provider";
+import { sendLink } from "./send-link";
 
 type Props = {
   /** A page of LAMMA's, language included, or a store's own address. */
@@ -13,23 +14,13 @@ type Props = {
   onDark?: boolean;
 };
 
-/** Opens the device's own share sheet, or copies the link where there is none. */
 export function ShareButton({ link, title, className, onDark = false }: Props) {
   const t = useTranslations("share");
   const { notify } = useLibrary();
 
   async function share() {
-    const url = new URL(link, window.location.origin).toString();
-    if (navigator.share) {
-      try {
-        return await navigator.share({ title, url });
-      } catch (error) {
-        // Closing the sheet is a choice, not a failure.
-        if (error instanceof DOMException && error.name === "AbortError") return;
-      }
-    }
-    const copied = await navigator.clipboard.writeText(url).then(() => true, () => false);
-    notify(t(copied ? "copied" : "failed"));
+    const result = await sendLink(link, title);
+    if (result !== "sent") notify(t(result));
   }
 
   return (
