@@ -132,7 +132,12 @@ language sql stable security definer set search_path = '' as $$
       from public.saved_products s join public.products p on p.id = s.product_id
       left join public.product_categories c on c.id = s.custom_category_id where s.user_id = u.id),
     'collections', (
-      select coalesce(jsonb_agg(jsonb_build_object('name', c.name, 'created_at', c.created_at, 'products', (
+      select coalesce(jsonb_agg(jsonb_build_object('name', c.name, 'created_at', c.created_at,
+        -- Without the key, which would open the collection to whoever finds this copy.
+        'shared_by_link', (
+          select jsonb_build_object('since', h.created_at, 'shows_what_you_added', h.includes_own)
+          from public.collection_shares h where h.collection_id = c.id),
+        'products', (
         select coalesce(jsonb_agg(jsonb_build_object(
           'title', coalesce(s.custom_title, p.title), 'link', coalesce(s.custom_url, p.product_url), 'added_at', i.created_at) order by i.created_at), '[]')
         from public.collection_products i

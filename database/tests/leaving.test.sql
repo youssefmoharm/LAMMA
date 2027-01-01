@@ -1,4 +1,4 @@
-select plan(33);
+select plan(35);
 
 delete from products; delete from brands; delete from merchants; delete from user_roles; delete from url_submissions; delete from reports;
 
@@ -49,6 +49,7 @@ select pg_temp.add_brand('followed.example', 'Followed');
 insert into saved_products (user_id, product_id) values ('00000000-0000-0000-0000-00000000000a', '30000000-0000-0000-0000-000000000001');
 insert into collections (user_id, name) values ('00000000-0000-0000-0000-00000000000a', 'Summer');
 insert into collection_products (collection_id, user_id, product_id) select id, user_id, '30000000-0000-0000-0000-000000000001' from collections;
+insert into collection_shares (collection_id, user_id) select id, user_id from collections;
 insert into product_events (user_id, product_id, event) values ('00000000-0000-0000-0000-00000000000a', '30000000-0000-0000-0000-000000000001', 'view');
 insert into reports (reporter_id, product_id, reason, details) values ('00000000-0000-0000-0000-00000000000a', '30000000-0000-0000-0000-000000000001', 'wrong_info', 'Call me, Amina');
 
@@ -69,6 +70,8 @@ select is((select d -> 'account' -> 'sign_in_methods' from copy), '["password"]'
 select is((select d -> 'account' -> 'signed_in_devices' -> 0 ->> 'device' from copy), 'Test Browser', 'and where');
 select is((select jsonb_array_length(d -> 'saved_products') from copy), 4, 'every saved product is in it');
 select is((select d -> 'collections' -> 0 -> 'products' -> 0 ->> 'title' from copy), 'Checked coat', 'collections come with what is in them');
+select is((select d -> 'collections' -> 0 -> 'shared_by_link' ->> 'shows_what_you_added' from copy), 'false', 'and say whether a link shares them');
+select is((select d::text like '%' || h.key || '%' from copy, lateral (select key from collection_shares) h), false, 'without the key that opens them');
 select is((select jsonb_array_length(d -> 'added_links') from copy), 5, 'so are the links');
 select is((select jsonb_array_length(d -> 'followed_brands') from copy), 2, 'followed brands');
 select is((select d -> 'reports' -> 0 ->> 'details' from copy), 'Call me, Amina', 'and reports, which cannot be read any other way');

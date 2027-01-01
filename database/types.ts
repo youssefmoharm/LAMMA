@@ -102,6 +102,13 @@ export interface Tables {
     product_id: string;
     created_at: Default<Date>;
   };
+  collection_shares: {
+    collection_id: string;
+    user_id: string;
+    key: Default<string>;
+    includes_own: Default<boolean>;
+    created_at: Default<Date>;
+  };
   collections: {
     id: Default<string>;
     user_id: string;
@@ -385,6 +392,10 @@ export interface Functions {
     args: { p_limit?: number | null };
     returns: BrandCard[];
   };
+  my_collection_sharing: {
+    args: { p_id: string | null };
+    returns: { key: string; includes_own: boolean; listed_count: number; own_count: number; hidden_count: number }[];
+  };
   my_collections: {
     args: { p_id?: string | null };
     returns: { id: string; name: string; item_count: number; covers: string[] }[];
@@ -423,6 +434,22 @@ export interface Functions {
   };
   search_products: {
     args: { p_query?: string | null; p_category?: string | null; p_brand?: string | null; p_origin?: string | null; p_min_price?: number | null; p_max_price?: number | null; p_currency?: string | null; p_new_only?: boolean | null; p_sort?: string | null; p_limit?: number | null };
+    returns: ProductCard[];
+  };
+  shared_collection: {
+    args: { p_key: string | null };
+    returns: { name: string; item_count: number; cover: string }[];
+  };
+  shared_finds: {
+    args: { p_key: string | null; p_limit?: number | null };
+    returns: { product_id: string; title: string; has_photo: boolean; brand_slug: string; brand_name: string; brand_name_ar: string; url: string }[];
+  };
+  shared_photo: {
+    args: { p_key: string | null; p_product: string | null };
+    returns: string;
+  };
+  shared_products: {
+    args: { p_key: string | null; p_limit?: number | null };
     returns: ProductCard[];
   };
   shop_categories: {

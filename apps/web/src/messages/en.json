@@ -221,8 +221,9 @@
   },
   "collections": {
     "title": "Collections",
-    "private": "Only you can see your collections.",
+    "private": "Only you can see your collections, unless you share one by link.",
     "count": "{count, plural, =0 {No products yet} one {# product} other {# products}}",
+    "countShared": "{count} · Shared by link",
     "create": "New collection",
     "createSubmit": "Create collection",
     "createAndAdd": "Create and add",
@@ -681,7 +682,7 @@
       },
       "others": {
         "title": "What other people see",
-        "text": "Nobody else on LAMMA sees your name, photo, saved products or collections.\n\nA brand you add can show up for everyone once several people follow it, without saying who added it. When we list the most saved products or most followed brands, we show no names.\n\nOur team sees the details sent with a new product and the text of reports, without the name of whoever sent them."
+        "text": "Nobody else on LAMMA sees your name, photo or saved products. Your collections are private too, unless you share one by link.\n\nAnyone who has that link can see the collection's name and products until you stop sharing. They don't need an account, and your name doesn't show. The products you added yourself show only if you choose that, without your price, description or notes.\n\nA brand you add can show up for everyone once several people follow it, without saying who added it. When we list the most saved products or most followed brands, we show no names.\n\nOur team sees the details sent with a new product and the text of reports, without the name of whoever sent them."
       },
       "companies": {
         "title": "Companies that help us run LAMMA",
@@ -772,5 +773,34 @@
     "label": "Share {name}",
     "copied": "Link copied",
     "failed": "We couldn't copy the link. Copy it from the address bar."
+  },
+  "sharing": {
+    "open": "Share by link",
+    "title": "Share this collection by link",
+    "off": "Anyone with the link can see the collection's name and products, without an account. Your name and notes don't show, and you can stop sharing at any time.",
+    "on": "This collection is shared. Anyone with the link sees its name and products, and what you add or remove changes for them too.",
+    "shows": "Products that show: {shown, number} of {total, number}",
+    "includeOwn": "Also show what you added yourself ({count, number})",
+    "includeOwnHint": "Shows the name, brand, photo and store link, marked as not checked by LAMMA. The price doesn't show.",
+    "hidden": "{count, plural, one {# product won't show, because it isn't open to everyone on LAMMA.} other {# products won't show, because they aren't open to everyone on LAMMA.}}",
+    "create": "Create link",
+    "send": "Send link",
+    "copyFailed": "We couldn't copy the link. Open the page below and copy it from the address bar.",
+    "preview": "See it as your friends do",
+    "stop": "Stop sharing",
+    "stopHint": "This link won't work again. If you share later, you get a new one.",
+    "stopped": "Sharing stopped. The link no longer opens.",
+    "about": "See the collection {name} on LAMMA, no account needed.",
+    "intro": "A collection shared with you · {count}",
+    "listed": "Products in this collection",
+    "finds": "Added by the collection's owner",
+    "findsText": "Names and photos are as the owner added them. LAMMA hasn't checked them. See the store for price and stock.",
+    "newTab": "(opens the store's site in a new tab)",
+    "add": "Add to your LAMMA",
+    "addLabel": "Add {product} to your LAMMA",
+    "emptyTitle": "Nothing to see here right now",
+    "emptyText": "When the owner adds something, it will show at this same link.",
+    "goneTitle": "This link doesn't work",
+    "goneText": "The owner may have stopped sharing, or part of the link is missing. Ask them for a new one."
   }
 }

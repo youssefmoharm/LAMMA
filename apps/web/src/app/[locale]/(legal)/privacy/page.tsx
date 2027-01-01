@@ -13,7 +13,7 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/privacy"
 
 const sections = ["collect", "use", "others", "companies", "stores", "cookies", "where", "keep", "rights", "protect", "young", "changes"] as const;
 /** Change this whenever what the text says changes. */
-const updated = new Date("2026-12-31T12:00:00Z");
+const updated = new Date("2027-01-01T12:00:00Z");
 
 export default async function PrivacyPage({ params }: PageProps<"/[locale]/privacy">) {
   const locale = await fixLocale(params);
